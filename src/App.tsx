@@ -12,6 +12,15 @@ import ClienteFormPage from './modules/clientes/pages/ClienteFormPage'
 import ServiciosPage from './modules/servicios/pages/ServiciosPage'
 import ServicioDetailPage from './modules/servicios/pages/ServicioDetailPage'
 import ServicioFormPage from './modules/servicios/pages/ServicioFormPage'
+import SupervisionPage from './modules/supervision/pages/SupervisionPage'
+import DepositoPage    from './modules/deposito/pages/DepositoPage'
+import MaquinasPage    from './modules/deposito/maquinas/pages/MaquinasPage'
+import MaquinaFormPage from './modules/deposito/maquinas/pages/MaquinaFormPage'
+import MaterialesPage  from './modules/deposito/materiales/pages/MaterialesPage'
+import MaterialFormPage from './modules/deposito/materiales/pages/MaterialFormPage'
+import PedidosPage     from './modules/deposito/materiales/pages/PedidosPage'
+import PedidoFormPage  from './modules/deposito/materiales/pages/PedidoFormPage'
+import PedidoDetailPage from './modules/deposito/materiales/pages/PedidoDetailPage'
 
 export default function App() {
   return (
@@ -39,6 +48,21 @@ export default function App() {
           <Route path="/servicios/nuevo"      element={<ServicioFormPage />} />
           <Route path="/servicios/:id"        element={<ServicioDetailPage />} />
           <Route path="/servicios/:id/editar" element={<ServicioFormPage />} />
+
+          {/* Supervisión */}
+          <Route path="/supervision" element={<SupervisionPage />} />
+
+          {/* Depósito */}
+          <Route path="/deposito"                           element={<DepositoPage />} />
+          <Route path="/deposito/maquinas"                  element={<MaquinasPage />} />
+          <Route path="/deposito/maquinas/nueva"            element={<MaquinaFormPage />} />
+          <Route path="/deposito/maquinas/:id/editar"       element={<MaquinaFormPage />} />
+          <Route path="/deposito/materiales"                element={<MaterialesPage />} />
+          <Route path="/deposito/materiales/nuevo"          element={<MaterialFormPage />} />
+          <Route path="/deposito/materiales/:id/editar"     element={<MaterialFormPage />} />
+          <Route path="/deposito/pedidos"                   element={<PedidosPage />} />
+          <Route path="/deposito/pedidos/nuevo"             element={<PedidoFormPage />} />
+          <Route path="/deposito/pedidos/:id"               element={<PedidoDetailPage />} />
         </Route>
       </Route>
     </Routes>

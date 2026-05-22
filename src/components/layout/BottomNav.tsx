@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom'
-import { Home, Users, Building2, Briefcase } from 'lucide-react'
+import { Home, Users, Building2, Briefcase, ClipboardCheck } from 'lucide-react'
 
 const items = [
-  { to: '/',          label: 'Inicio',    Icon: Home,      end: true },
-  { to: '/personal',  label: 'Personal',  Icon: Users,     end: false },
-  { to: '/clientes',  label: 'Clientes',  Icon: Building2, end: false },
-  { to: '/servicios', label: 'Servicios', Icon: Briefcase, end: false },
+  { to: '/',             label: 'Inicio',   Icon: Home,           end: true },
+  { to: '/personal',     label: 'Personal', Icon: Users,          end: false },
+  { to: '/clientes',     label: 'Clientes', Icon: Building2,      end: false },
+  { to: '/servicios',    label: 'Servicios',Icon: Briefcase,      end: false },
+  { to: '/supervision',  label: 'Control',  Icon: ClipboardCheck, end: false },
 ]
 
 export default function BottomNav() {

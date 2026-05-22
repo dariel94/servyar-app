@@ -19,3 +19,10 @@ export function updateLicencia(id: string, data: Partial<Licencia>) {
 export function deleteLicencia(id: string) {
   return pb.collection('licencias').delete(id)
 }
+
+export function getAllLicenciasAprobadas() {
+  return pb.collection('licencias').getFullList<Licencia>({
+    filter: "estado = 'aprobada'",
+    fields: 'id,empleado,fecha_desde,fecha_hasta',
+  })
+}

@@ -1,12 +1,15 @@
-import { Outlet, useLocation } from 'react-router-dom'
-import { LogOut, Users, Building2, Briefcase } from 'lucide-react'
+import { Outlet } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
+import { LogOut, Home, Users, Building2, Briefcase, ClipboardCheck, Warehouse } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import BottomNav from './BottomNav'
 
-const MODULE_MAP = [
-  { prefix: '/personal',  label: 'Personal',  Icon: Users },
-  { prefix: '/clientes',  label: 'Clientes',  Icon: Building2 },
-  { prefix: '/servicios', label: 'Servicios', Icon: Briefcase },
+const NAV_ITEMS = [
+  { to: '/',            label: 'Inicio',    Icon: Home,           end: true },
+  { to: '/personal',    label: 'Personal',  Icon: Users,          end: false },
+  { to: '/clientes',    label: 'Clientes',  Icon: Building2,      end: false },
+  { to: '/servicios',   label: 'Servicios', Icon: Briefcase,      end: false },
+  { to: '/supervision', label: 'Control',   Icon: ClipboardCheck, end: false },
+  { to: '/deposito',    label: 'Depósito',  Icon: Warehouse,      end: false },
 ] as const
 
 function getInitials(name?: string, email?: string) {
@@ -21,10 +24,6 @@ function getInitials(name?: string, email?: string) {
 
 export default function AppShell() {
   const { user, logout } = useAuth()
-  const { pathname } = useLocation()
-
-  const mod    = MODULE_MAP.find(m => pathname.startsWith(m.prefix))
-  const isHome = pathname === '/'
 
   const initials = getInitials(
     user?.name as string | undefined,
@@ -33,42 +32,52 @@ export default function AppShell() {
 
   return (
     <div className="flex flex-col min-h-svh bg-stone-50">
-      <header className="bg-slate-900 text-white px-4 py-3 flex items-center gap-3 sticky top-0 z-20">
-        {/* Branding / módulo activo */}
-        <div className="flex-1 flex items-center gap-2 min-w-0">
-          {isHome || !mod ? (
-            <span className="font-bold text-base tracking-tight">Servyar SA</span>
-          ) : (
-            <>
-              <mod.Icon size={16} className="text-slate-400 shrink-0" />
-              <span className="font-semibold text-sm truncate">{mod.label}</span>
-            </>
-          )}
+      <header className="bg-slate-900 text-white sticky top-0 z-20">
+        {/* Branding + usuario */}
+        <div className="px-4 py-2.5 flex items-center gap-3 border-b border-slate-800">
+          <span className="flex-1 font-bold text-sm tracking-tight">Servyar SA</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              title={(user?.name as string | undefined) ?? (user?.email as string | undefined) ?? ''}
+              className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold tracking-wide select-none"
+            >
+              {initials}
+            </div>
+            <button
+              onClick={logout}
+              aria-label="Cerrar sesión"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 active:bg-slate-700 transition-colors"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
         </div>
 
-        {/* Usuario + logout */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div
-            title={(user?.name as string | undefined) ?? (user?.email as string | undefined) ?? ''}
-            className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold tracking-wide select-none"
-          >
-            {initials}
-          </div>
-          <button
-            onClick={logout}
-            aria-label="Cerrar sesión"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 active:bg-slate-700 transition-colors"
-          >
-            <LogOut size={18} />
-          </button>
-        </div>
+        {/* Navegación */}
+        <nav className="flex overflow-x-auto scrollbar-none">
+          {NAV_ITEMS.map(({ to, label, Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                  isActive
+                    ? 'text-white border-teal-400'
+                    : 'text-slate-400 border-transparent hover:text-slate-200'
+                }`
+              }
+            >
+              <Icon size={14} strokeWidth={1.75} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
       </header>
 
-      <main className="flex-1 pb-20">
+      <main className="flex-1">
         <Outlet />
       </main>
-
-      <BottomNav />
     </div>
   )
 }

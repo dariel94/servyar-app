@@ -1,0 +1,154 @@
+import { useRef, useState } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import { ArrowLeft, Loader2, ImagePlus } from 'lucide-react'
+import { useMaterial, useCreateMaterial, useUpdateMaterial, useDeleteMaterial } from '../hooks/useMateriales'
+import { getFotoUrl } from '../api'
+
+const UNIDADES = ['unidades', 'litros', 'kg', 'metros', 'pares', 'cajas', 'rollos']
+
+export default function MaterialFormPage() {
+  const { id }   = useParams<{ id: string }>()
+  const isEdit   = !!id
+  const navigate = useNavigate()
+
+  const { data: material, isLoading } = useMaterial(id ?? '')
+  const create = useCreateMaterial()
+  const update = useUpdateMaterial()
+  const remove = useDeleteMaterial()
+
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [preview, setPreview]             = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const isPending = create.isPending || update.isPending
+  const error     = create.error || update.error
+  const fotoActual = material ? getFotoUrl(material) : null
+
+  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (file) setPreview(URL.createObjectURL(file))
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const fd   = new FormData(e.currentTarget)
+    const foto = fileRef.current?.files?.[0] ?? null
+    const data = {
+      nombre:          fd.get('nombre') as string,
+      descripcion:     fd.get('descripcion') as string,
+      unidad:          fd.get('unidad') as string,
+      pedido_habitual: Number(fd.get('pedido_habitual')) || 0,
+    }
+    if (isEdit) {
+      update.mutate({ id: id!, data, foto }, { onSuccess: () => navigate('/deposito/materiales') })
+    } else {
+      create.mutate({ data, foto }, { onSuccess: () => navigate('/deposito/materiales') })
+    }
+  }
+
+  if (isEdit && isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
+
+  const imgSrc = preview ?? fotoActual
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+        <Link to="/deposito/materiales" className="text-teal-600 p-1 -ml-1">
+          <ArrowLeft size={20} />
+        </Link>
+        <span className="flex-1 font-semibold text-slate-800">
+          {isEdit ? 'Editar material' : 'Nuevo material'}
+        </span>
+      </div>
+
+      <form onSubmit={handleSubmit} className="px-4 py-4 space-y-4">
+        {/* Foto */}
+        <div className="flex justify-center">
+          <button type="button" onClick={() => fileRef.current?.click()}
+            className="w-24 h-24 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50 flex flex-col items-center justify-center gap-1.5 overflow-hidden">
+            {imgSrc
+              ? <img src={imgSrc} alt="" className="w-full h-full object-cover" />
+              : <>
+                  <ImagePlus size={22} className="text-slate-300" />
+                  <span className="text-xs text-slate-400">Foto</span>
+                </>
+            }
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+        </div>
+
+        <Section title="Datos del material">
+          <Field label="Nombre *">
+            <input name="nombre" required defaultValue={material?.nombre}
+              placeholder="Ej: Detergente industrial" className={IC} />
+          </Field>
+          <Field label="Descripción">
+            <input name="descripcion" defaultValue={material?.descripcion}
+              placeholder="Descripción o marca" className={IC} />
+          </Field>
+          <Field label="Unidad de medida">
+            <select name="unidad" defaultValue={material?.unidad ?? 'unidades'} className={IC}>
+              {UNIDADES.map(u => <option key={u} value={u}>{u}</option>)}
+            </select>
+          </Field>
+          <Field label="Cantidad pedido habitual">
+            <input name="pedido_habitual" type="number" min="0"
+              defaultValue={material?.pedido_habitual ?? 1} className={IC} />
+          </Field>
+        </Section>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-600 font-medium">
+            No se pudo guardar. Verificá los datos e intentá de nuevo.
+          </div>
+        )}
+
+        <button type="submit" disabled={isPending}
+          className="w-full flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 font-semibold text-sm disabled:opacity-60 active:bg-teal-700 transition-colors">
+          {isPending && <Loader2 size={16} className="animate-spin" />}
+          {isPending ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Registrar material'}
+        </button>
+
+        {isEdit && (confirmDelete ? (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-3">
+            <p className="text-sm text-red-700 font-medium">¿Eliminar este material?</p>
+            <div className="flex gap-2">
+              <button type="button"
+                onClick={() => remove.mutate(id!, { onSuccess: () => navigate('/deposito/materiales') })}
+                className="flex-1 bg-red-600 text-white rounded-xl py-2.5 text-sm font-semibold">
+                Sí, eliminar
+              </button>
+              <button type="button" onClick={() => setConfirmDelete(false)}
+                className="flex-1 bg-stone-100 text-slate-600 rounded-xl py-2.5 text-sm font-medium">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirmDelete(true)}
+            className="w-full py-2.5 text-sm font-medium text-red-500">
+            Eliminar material
+          </button>
+        ))}
+      </form>
+    </div>
+  )
+}
+
+const IC = 'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white'
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+      <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">{title}</p>
+      <div className="divide-y divide-stone-100">{children}</div>
+    </div>
+  )
+}
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="px-4 py-3">
+      {label && <label className="block text-xs font-medium text-slate-500 mb-1.5">{label}</label>}
+      {children}
+    </div>
+  )
+}

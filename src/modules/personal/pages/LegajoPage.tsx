@@ -6,9 +6,10 @@ import { useDocumentos } from '../hooks/useLegajo'
 import { getFotoUrl } from '../api'
 import DocumentosList from '../components/DocumentosList'
 import LicenciasTab from '../../licencias/components/LicenciasTab'
+import UniformesTab from '../../deposito/uniformes/components/UniformesTab'
 import { formatDate } from '../../../utils/format'
 
-type Tab = 'info' | 'notas' | 'documentos' | 'licencias'
+type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'uniformes'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -91,6 +92,7 @@ export default function LegajoPage() {
           ['notas',      'Notas'],
           ['documentos', 'Documentos'],
           ['licencias',  'Licencias'],
+          ['uniformes',  'Uniformes'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
@@ -195,6 +197,11 @@ export default function LegajoPage() {
         {/* ── Licencias ── */}
         {tab === 'licencias' && (
           <LicenciasTab empleadoId={id!} />
+        )}
+
+        {/* ── Uniformes ── */}
+        {tab === 'uniformes' && (
+          <UniformesTab empleadoId={id!} />
         )}
       </div>
     </div>

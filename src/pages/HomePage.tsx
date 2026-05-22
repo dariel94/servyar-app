@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { Users, Building2, Briefcase } from 'lucide-react'
+import { Users, Building2, Briefcase, Warehouse } from 'lucide-react'
 import { useAuth, type RolUsuario } from '../hooks/useAuth'
 import { useEmpleados } from '../modules/personal/hooks/useEmpleados'
 import { useClientes } from '../modules/clientes/hooks/useClientes'
 import { useServicios } from '../modules/servicios/hooks/useServicios'
+import { useMaquinas } from '../modules/deposito/maquinas/hooks/useMaquinas'
 
 const rolLabel: Record<RolUsuario, string> = {
   admin:      'Administrador',
@@ -32,8 +33,11 @@ export default function HomePage() {
   const { data: clientes  = [] } = useClientes()
   const { data: servicios = [] } = useServicios()
 
+  const { data: maquinas = [] } = useMaquinas()
+
   const empleadosActivos = empleados.filter(e => e.estado === 'activo').length
   const serviciosActivos = servicios.filter(s => s.estado === 'activo').length
+  const maquinasOp       = maquinas.filter(m => m.estado === 'operativa').length
 
   const modules = [
     {
@@ -59,6 +63,14 @@ export default function HomePage() {
       iconBg:   'bg-violet-500',
       count:    serviciosActivos,
       subtitle: 'activos',
+    },
+    {
+      to:       '/deposito',
+      label:    'Depósito',
+      Icon:     Warehouse,
+      iconBg:   'bg-slate-600',
+      count:    maquinasOp,
+      subtitle: 'máq. operativas',
     },
   ]
 
