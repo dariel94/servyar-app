@@ -1,0 +1,21 @@
+import { pb } from '../../lib/pocketbase'
+import type { Licencia } from './types'
+
+export function getLicenciasByEmpleado(empleadoId: string) {
+  return pb.collection('licencias').getFullList<Licencia>({
+    filter: `empleado = '${empleadoId}'`,
+    sort:   '-fecha_desde',
+  })
+}
+
+export function createLicencia(data: Partial<Licencia>) {
+  return pb.collection('licencias').create<Licencia>(data)
+}
+
+export function updateLicencia(id: string, data: Partial<Licencia>) {
+  return pb.collection('licencias').update<Licencia>(id, data)
+}
+
+export function deleteLicencia(id: string) {
+  return pb.collection('licencias').delete(id)
+}

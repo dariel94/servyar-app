@@ -1,0 +1,84 @@
+import { pb } from '../../lib/pocketbase'
+import type { Empleado, Documento } from './types'
+
+// ── Empleados ────────────────────────────────────────────────────────────────
+
+export async function getEmpleados(search = '') {
+  const filter = search
+    ? `nombre ~ "${search}" || apellido ~ "${search}" || dni ~ "${search}"`
+    : ''
+  return pb.collection('empleados').getFullList<Empleado>({
+    sort: 'apellido,nombre',
+    filter,
+  })
+}
+
+export async function getEmpleado(id: string) {
+  return pb.collection('empleados').getOne<Empleado>(id)
+}
+
+function splitFormData(data: FormData) {
+  const foto = data.get('foto') as File | null
+  const body: Record<string, unknown> = {}
+  for (const [key, value] of data.entries()) {
+    if (key !== 'foto') body[key] = value
+  }
+  return { body, foto: foto?.size ? foto : null }
+}
+
+export async function createEmpleado(data: FormData) {
+  const { body, foto } = splitFormData(data)
+  let record = await pb.collection('empleados').create<Empleado>(body)
+  if (foto) {
+    const fd = new FormData()
+    fd.append('foto', foto)
+    record = await pb.collection('empleados').update<Empleado>(record.id, fd)
+  }
+  return record
+}
+
+export async function updateEmpleado(id: string, data: FormData) {
+  const { body, foto } = splitFormData(data)
+  let record = await pb.collection('empleados').update<Empleado>(id, body)
+  if (foto) {
+    const fd = new FormData()
+    fd.append('foto', foto)
+    record = await pb.collection('empleados').update<Empleado>(id, fd)
+  }
+  return record
+}
+
+export async function deleteEmpleado(id: string) {
+  return pb.collection('empleados').delete(id)
+}
+
+export function getFotoUrl(empleado: Empleado) {
+  if (!empleado.foto) return null
+  return pb.files.getURL(empleado, empleado.foto, { thumb: '100x100' })
+}
+
+// ── Documentos ───────────────────────────────────────────────────────────────
+
+export async function getDocumentos(empleadoId: string) {
+  return pb.collection('documentos').getFullList<Documento>({
+    filter: `empleado = "${empleadoId}"`,
+    sort: '-created',
+  })
+}
+
+export async function createDocumento(data: FormData) {
+  for (const [key, value] of [...data.entries()]) {
+    if (value instanceof File && value.size === 0) data.delete(key)
+    else if (value === '') data.delete(key)
+  }
+  return pb.collection('documentos').create<Documento>(data)
+}
+
+export async function deleteDocumento(id: string) {
+  return pb.collection('documentos').delete(id)
+}
+
+export function getArchivoUrl(doc: Documento) {
+  if (!doc.archivo) return null
+  return pb.files.getURL(doc, doc.archivo)
+}
