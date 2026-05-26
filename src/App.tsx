@@ -1,5 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import AuthGuard from './components/AuthGuard'
+import AdminGuard from './components/AdminGuard'
+import OperarioGuard from './components/OperarioGuard'
 import AppShell from './components/layout/AppShell'
 import LoginPage from './pages/LoginPage'
 import HomePage from './pages/HomePage'
@@ -21,6 +23,10 @@ import MaterialFormPage from './modules/deposito/materiales/pages/MaterialFormPa
 import PedidosPage     from './modules/deposito/materiales/pages/PedidosPage'
 import PedidoFormPage  from './modules/deposito/materiales/pages/PedidoFormPage'
 import PedidoDetailPage from './modules/deposito/materiales/pages/PedidoDetailPage'
+import UsuariosPage from './modules/usuarios/pages/UsuariosPage'
+import UsuarioFormPage from './modules/usuarios/pages/UsuarioFormPage'
+import AsistenciaPage from './modules/asistencia/pages/AsistenciaPage'
+import PedidosOperarioPage from './modules/deposito/materiales/pages/PedidosOperarioPage'
 
 export default function App() {
   return (
@@ -31,38 +37,59 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
 
-          {/* Personal */}
-          <Route path="/personal"            element={<PersonalPage />} />
-          <Route path="/personal/nuevo"      element={<EmpleadoFormPage />} />
-          <Route path="/personal/:id"        element={<LegajoPage />} />
-          <Route path="/personal/:id/editar" element={<EmpleadoFormPage />} />
+          {/* ── Accesibles a todos los roles ─────────────────────────── */}
 
-          {/* Clientes */}
-          <Route path="/clientes"            element={<ClientesPage />} />
-          <Route path="/clientes/nuevo"      element={<ClienteFormPage />} />
-          <Route path="/clientes/:id"        element={<ClienteDetailPage />} />
-          <Route path="/clientes/:id/editar" element={<ClienteFormPage />} />
+          {/* Asistencia */}
+          <Route path="/asistencia" element={<AsistenciaPage />} />
 
-          {/* Servicios */}
-          <Route path="/servicios"            element={<ServiciosPage />} />
-          <Route path="/servicios/nuevo"      element={<ServicioFormPage />} />
-          <Route path="/servicios/:id"        element={<ServicioDetailPage />} />
-          <Route path="/servicios/:id/editar" element={<ServicioFormPage />} />
+          {/* Servicios: la página detecta el rol internamente */}
+          <Route path="/servicios"     element={<ServiciosPage />} />
+          <Route path="/servicios/:id" element={<ServicioDetailPage />} />
 
-          {/* Supervisión */}
-          <Route path="/supervision" element={<SupervisionPage />} />
+          {/* Pedidos operario */}
+          <Route path="/pedidos"       element={<PedidosOperarioPage />} />
+          <Route path="/pedidos/nuevo" element={<PedidoFormPage />} />
 
-          {/* Depósito */}
-          <Route path="/deposito"                           element={<DepositoPage />} />
-          <Route path="/deposito/maquinas"                  element={<MaquinasPage />} />
-          <Route path="/deposito/maquinas/nueva"            element={<MaquinaFormPage />} />
-          <Route path="/deposito/maquinas/:id/editar"       element={<MaquinaFormPage />} />
-          <Route path="/deposito/materiales"                element={<MaterialesPage />} />
-          <Route path="/deposito/materiales/nuevo"          element={<MaterialFormPage />} />
-          <Route path="/deposito/materiales/:id/editar"     element={<MaterialFormPage />} />
-          <Route path="/deposito/pedidos"                   element={<PedidosPage />} />
-          <Route path="/deposito/pedidos/nuevo"             element={<PedidoFormPage />} />
-          <Route path="/deposito/pedidos/:id"               element={<PedidoDetailPage />} />
+          {/* ── Bloqueadas para operarios ────────────────────────────── */}
+          <Route element={<OperarioGuard />}>
+            {/* Personal */}
+            <Route path="/personal"            element={<PersonalPage />} />
+            <Route path="/personal/nuevo"      element={<EmpleadoFormPage />} />
+            <Route path="/personal/:id"        element={<LegajoPage />} />
+            <Route path="/personal/:id/editar" element={<EmpleadoFormPage />} />
+
+            {/* Clientes */}
+            <Route path="/clientes"            element={<ClientesPage />} />
+            <Route path="/clientes/nuevo"      element={<ClienteFormPage />} />
+            <Route path="/clientes/:id"        element={<ClienteDetailPage />} />
+            <Route path="/clientes/:id/editar" element={<ClienteFormPage />} />
+
+            {/* Servicios — crear/editar */}
+            <Route path="/servicios/nuevo"      element={<ServicioFormPage />} />
+            <Route path="/servicios/:id/editar" element={<ServicioFormPage />} />
+
+            {/* Supervisión */}
+            <Route path="/supervision" element={<SupervisionPage />} />
+
+            {/* Depósito completo */}
+            <Route path="/deposito"                           element={<DepositoPage />} />
+            <Route path="/deposito/maquinas"                  element={<MaquinasPage />} />
+            <Route path="/deposito/maquinas/nueva"            element={<MaquinaFormPage />} />
+            <Route path="/deposito/maquinas/:id/editar"       element={<MaquinaFormPage />} />
+            <Route path="/deposito/materiales"                element={<MaterialesPage />} />
+            <Route path="/deposito/materiales/nuevo"          element={<MaterialFormPage />} />
+            <Route path="/deposito/materiales/:id/editar"     element={<MaterialFormPage />} />
+            <Route path="/deposito/pedidos"                   element={<PedidosPage />} />
+            <Route path="/deposito/pedidos/nuevo"             element={<PedidoFormPage />} />
+            <Route path="/deposito/pedidos/:id"               element={<PedidoDetailPage />} />
+          </Route>
+
+          {/* ── Solo admin ───────────────────────────────────────────── */}
+          <Route element={<AdminGuard />}>
+            <Route path="/usuarios"            element={<UsuariosPage />} />
+            <Route path="/usuarios/nuevo"      element={<UsuarioFormPage />} />
+            <Route path="/usuarios/:id/editar" element={<UsuarioFormPage />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

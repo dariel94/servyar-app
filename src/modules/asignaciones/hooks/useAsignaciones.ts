@@ -5,6 +5,8 @@ import {
   updateAsignacion,
   deleteAsignacion,
   getAllAsignacionesActivas,
+  getAsignacionesByEmpleado,
+  getAsignacionesFichaje,
 } from '../api'
 import type { Asignacion, NuevaAsignacion } from '../types'
 
@@ -50,6 +52,22 @@ export function useAllAsignacionesActivas() {
   return useQuery({
     queryKey: ['asignaciones', 'activas'] as const,
     queryFn: getAllAsignacionesActivas,
+  })
+}
+
+export function useAsignacionesByEmpleado(empleadoId: string) {
+  return useQuery({
+    queryKey: ['asignaciones', 'empleado', empleadoId] as const,
+    queryFn: () => getAsignacionesByEmpleado(empleadoId),
+    enabled: !!empleadoId,
+  })
+}
+
+export function useAsignacionesFichaje(empleadoId: string) {
+  return useQuery({
+    queryKey: ['asignaciones', 'fichaje', empleadoId] as const,
+    queryFn: () => getAsignacionesFichaje(empleadoId),
+    enabled: !!empleadoId,
   })
 }
 

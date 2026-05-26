@@ -1,15 +1,27 @@
 import { Outlet } from 'react-router-dom'
 import { NavLink } from 'react-router-dom'
-import { LogOut, Home, Users, Building2, Briefcase, ClipboardCheck, Warehouse } from 'lucide-react'
+import { LogOut, Home, Users, Building2, Briefcase, ClipboardCheck, Warehouse, ShieldCheck, CalendarCheck, ShoppingBag } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
-const NAV_ITEMS = [
-  { to: '/',            label: 'Inicio',    Icon: Home,           end: true },
-  { to: '/personal',    label: 'Personal',  Icon: Users,          end: false },
-  { to: '/clientes',    label: 'Clientes',  Icon: Building2,      end: false },
-  { to: '/servicios',   label: 'Servicios', Icon: Briefcase,      end: false },
-  { to: '/supervision', label: 'Control',   Icon: ClipboardCheck, end: false },
-  { to: '/deposito',    label: 'Depósito',  Icon: Warehouse,      end: false },
+const NAV_BASE = [
+  { to: '/',            label: 'Inicio',      Icon: Home,           end: true },
+  { to: '/asistencia',  label: 'Asistencia',  Icon: CalendarCheck,  end: false },
+  { to: '/personal',    label: 'Personal',    Icon: Users,          end: false },
+  { to: '/clientes',    label: 'Clientes',    Icon: Building2,      end: false },
+  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,      end: false },
+  { to: '/supervision', label: 'Control',     Icon: ClipboardCheck, end: false },
+  { to: '/deposito',    label: 'Depósito',    Icon: Warehouse,      end: false },
+] as const
+
+const NAV_OPERARIO = [
+  { to: '/',            label: 'Inicio',      Icon: Home,          end: true },
+  { to: '/asistencia',  label: 'Asistencia',  Icon: CalendarCheck, end: false },
+  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,     end: false },
+  { to: '/pedidos',     label: 'Pedidos',     Icon: ShoppingBag,   end: false },
+] as const
+
+const NAV_ADMIN = [
+  { to: '/usuarios', label: 'Usuarios', Icon: ShieldCheck, end: false },
 ] as const
 
 function getInitials(name?: string, email?: string) {
@@ -23,7 +35,11 @@ function getInitials(name?: string, email?: string) {
 }
 
 export default function AppShell() {
-  const { user, logout } = useAuth()
+  const { user, logout, rol } = useAuth()
+  const navItems =
+    rol === 'operario' ? NAV_OPERARIO :
+    rol === 'admin'    ? [...NAV_BASE, ...NAV_ADMIN] :
+    NAV_BASE
 
   const initials = getInitials(
     user?.name as string | undefined,
@@ -55,7 +71,7 @@ export default function AppShell() {
 
         {/* Navegación */}
         <nav className="flex overflow-x-auto scrollbar-none">
-          {NAV_ITEMS.map(({ to, label, Icon, end }) => (
+          {navItems.map(({ to, label, Icon, end }) => (
             <NavLink
               key={to}
               to={to}

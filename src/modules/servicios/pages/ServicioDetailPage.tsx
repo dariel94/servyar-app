@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Pencil, RefreshCw, Users, CalendarDays, Gift, Loader2, ShieldAlert, Phone, Mail, UserCog } from 'lucide-react'
+import { ArrowLeft, Pencil, RefreshCw, Users, CalendarDays, Gift, Loader2, ShieldAlert, Phone, Mail, UserCog, LogIn, LogOut, Clock, MapPin } from 'lucide-react'
 import { useServicio, useUpdateServicio } from '../hooks/useServicios'
 import type { EstadoServicio } from '../types'
 import { formatDate } from '../../../utils/format'
+import { formatDistancia } from '../../../utils/geo'
 import AsignacionesTab from '../../asignaciones/components/AsignacionesTab'
+import { useFichadasByServicio } from '../../asistencia/hooks/useAsistencia'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -12,7 +14,7 @@ const estadoStyle: Record<string, string> = {
   finalizado: 'bg-slate-100 text-slate-500 border border-slate-200',
 }
 
-type Tab = 'info' | 'asignaciones'
+type Tab = 'info' | 'asignaciones' | 'fichadas'
 
 const accionesPorEstado: Record<string, { key: EstadoServicio; label: string; style: string }[]> = {
   activo:     [
@@ -90,7 +92,11 @@ export default function ServicioDetailPage() {
 
       {/* Tabs */}
       <div className="flex bg-white border-b border-stone-200">
-        {([['info', 'Información'], ['asignaciones', 'Asignaciones']] as [Tab, string][]).map(([t, label]) => (
+        {([
+          ['info',         'Información'],
+          ['asignaciones', 'Asignaciones'],
+          ['fichadas',     'Fichadas'],
+        ] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -253,7 +259,150 @@ export default function ServicioDetailPage() {
         {tab === 'asignaciones' && (
           <AsignacionesTab servicioId={id!} fechaInicio={servicio.fecha_inicio} />
         )}
+
+        {tab === 'fichadas' && (
+          <FichadasServicioTab servicioId={id!} />
+        )}
       </div>
+    </div>
+  )
+}
+
+// ── Tab Fichadas ─────────────────────────────────────────────────────────────
+
+function FichadasServicioTab({ servicioId }: { servicioId: string }) {
+  const hoy = new Date().toISOString().slice(0, 10)
+  const { data: fichadas = [], isLoading, isFetching, refetch } = useFichadasByServicio(servicioId)
+
+  function horaStr(fechaHora: string) {
+    return new Date(fechaHora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+  }
+
+  // Agrupar por empleado: última fichada determina el estado actual
+  const porEmpleado = new Map<string, { nombre: string; entradas: string[]; salidas: string[] }>()
+  for (const f of fichadas) {
+    const empId   = f.empleado
+    const nombre  = f.expand?.empleado
+      ? `${f.expand.empleado.apellido}, ${f.expand.empleado.nombre}`
+      : 'Empleado desconocido'
+    if (!porEmpleado.has(empId)) porEmpleado.set(empId, { nombre, entradas: [], salidas: [] })
+    const entry = porEmpleado.get(empId)!
+    if (f.tipo === 'entrada') entry.entradas.push(f.fecha_hora)
+    else entry.salidas.push(f.fecha_hora)
+  }
+  const resumen = [...porEmpleado.values()]
+
+  return (
+    <div className="space-y-3">
+
+      {/* Encabezado con fecha y botón refresh */}
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+          Fichadas · {new Date(hoy + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+        </p>
+        <button
+          onClick={() => refetch()}
+          className="flex items-center gap-1 text-xs text-teal-600 font-medium py-1 px-2 rounded-lg active:bg-stone-100"
+        >
+          <RefreshCw size={13} className={isFetching ? 'animate-spin' : ''} />
+          Actualizar
+        </button>
+      </div>
+
+      {isLoading && (
+        <div className="flex justify-center py-12">
+          <Loader2 size={22} className="animate-spin text-teal-500" />
+        </div>
+      )}
+
+      {/* Sin fichadas */}
+      {!isLoading && fichadas.length === 0 && (
+        <div className="flex flex-col items-center gap-2 py-12 text-center">
+          <Clock size={28} className="text-slate-200" />
+          <p className="text-sm text-slate-400">Sin fichadas para hoy</p>
+        </div>
+      )}
+
+      {/* Resumen por empleado */}
+      {resumen.length > 0 && (
+        <div className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
+          {resumen.map(({ nombre, entradas, salidas }) => {
+            const enServicio = entradas.length > salidas.length
+            return (
+              <div key={nombre} className="flex items-center gap-3 px-4 py-3">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                  enServicio ? 'bg-emerald-50' : 'bg-slate-100'
+                }`}>
+                  {enServicio
+                    ? <LogIn  size={16} className="text-emerald-600" />
+                    : <LogOut size={16} className="text-slate-500"   />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-slate-800 truncate">{nombre}</p>
+                  <p className={`text-xs mt-0.5 ${enServicio ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {enServicio ? 'En servicio' : 'Turno finalizado'}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  {entradas[0] && (
+                    <p className="flex items-center justify-end gap-1 text-xs text-slate-500">
+                      <LogIn size={11} className="text-emerald-500" />
+                      {horaStr(entradas[0])}
+                    </p>
+                  )}
+                  {salidas[salidas.length - 1] && (
+                    <p className="flex items-center justify-end gap-1 text-xs text-slate-400">
+                      <LogOut size={11} />
+                      {horaStr(salidas[salidas.length - 1])}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Lista cronológica detallada */}
+      {fichadas.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
+            Registro cronológico ({fichadas.length})
+          </p>
+          <div className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
+            {fichadas.map(f => {
+              const emp = f.expand?.empleado
+              return (
+                <div key={f.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <div className={`w-2 h-2 rounded-full shrink-0 ${
+                    f.tipo === 'entrada' ? 'bg-emerald-500' : 'bg-slate-400'
+                  }`} />
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm text-slate-800">
+                      {emp ? `${emp.apellido}, ${emp.nombre}` : 'Empleado desconocido'}
+                    </span>
+                    {f.distancia_metros > 0 && (
+                      <span className="ml-2 text-xs text-slate-400">
+                        <MapPin size={10} className="inline -mt-0.5" /> {formatDistancia(f.distancia_metros)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                      f.tipo === 'entrada'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}>
+                      {f.tipo === 'entrada' ? 'Entrada' : 'Salida'}
+                    </span>
+                    <span className="text-xs text-slate-400 w-10 text-right">{horaStr(f.fecha_hora)}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

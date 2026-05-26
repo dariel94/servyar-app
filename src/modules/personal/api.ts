@@ -52,6 +52,22 @@ export async function deleteEmpleado(id: string) {
   return pb.collection('empleados').delete(id)
 }
 
+export async function linkUsuarioEmpleado(empleadoId: string, usuarioId: string | null) {
+  return pb.collection('empleados').update<Empleado>(empleadoId, {
+    usuario: usuarioId ?? '',
+  })
+}
+
+export async function getEmpleadoByUsuario(usuarioId: string): Promise<Empleado | null> {
+  try {
+    return await pb.collection('empleados').getFirstListItem<Empleado>(
+      `usuario = "${usuarioId}"`,
+    )
+  } catch {
+    return null
+  }
+}
+
 export function getFotoUrl(empleado: Empleado) {
   if (!empleado.foto) return null
   return pb.files.getURL(empleado, empleado.foto, { thumb: '100x100' })

@@ -17,6 +17,8 @@ export type EstadoCivil = 'soltero' | 'casado' | 'divorciado' | 'viudo' | 'convi
 export type Jornada = 'completa' | 'media_jornada' | 'part_time'
 
 export interface Empleado extends RecordModel {
+  // Vínculo con cuenta de acceso
+  usuario?: string
   // Identificación
   legajo_num: string
   nombre: string

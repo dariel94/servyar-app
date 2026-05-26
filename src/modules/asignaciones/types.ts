@@ -1,6 +1,10 @@
 import type { RecordModel } from 'pocketbase'
+import type { Servicio } from '../servicios/types'
 
 export type TurnoAsignacion = 'mañana' | 'tarde' | 'noche' | 'completo'
+
+// Kept for backwards compatibility — Servicio ya incluye expand?.localizacion
+export type AsignacionServicioExpand = Servicio
 
 export interface Asignacion extends RecordModel {
   empleado: string
@@ -10,6 +14,7 @@ export interface Asignacion extends RecordModel {
   fecha_hasta: string
   activa: boolean
   observaciones: string
+  expand?: { servicio?: Servicio }
 }
 
 export interface NuevaAsignacion {

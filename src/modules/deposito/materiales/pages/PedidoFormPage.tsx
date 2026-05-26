@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, Loader2, Plus, X } from 'lucide-react'
 import { useCreatePedido } from '../hooks/useMateriales'
 import { useMateriales } from '../hooks/useMateriales'
@@ -7,10 +7,17 @@ import { useAuth } from '../../../../hooks/useAuth'
 import type { PedidoItem } from '../types'
 
 export default function PedidoFormPage() {
-  const navigate = useNavigate()
-  const { user }      = useAuth()
+  const navigate  = useNavigate()
+  const location  = useLocation()
+  const { user, rol } = useAuth()
   const { data: materiales = [] } = useMateriales()
   const create = useCreatePedido()
+
+  // Si la ruta actual es /pedidos/nuevo (ruta operario), navegar a /pedidos
+  const isOperarioRoute = location.pathname.startsWith('/pedidos')
+  const backTo    = isOperarioRoute ? '/pedidos' : '/deposito/pedidos'
+  const successTo = (p: { id: string }) =>
+    isOperarioRoute ? '/pedidos' : `/deposito/pedidos/${p.id}`
 
   const [items, setItems] = useState<PedidoItem[]>([])
 
@@ -48,18 +55,19 @@ export default function PedidoFormPage() {
       ?? 'Desconocido'
 
     create.mutate({
-      estado:             enviar ? 'pendiente' : 'borrador',
+      estado:             enviar ? 'pendiente' : (rol === 'operario' ? 'pendiente' : 'borrador'),
       items:              items.filter(it => it.material_id),
       observaciones:      fd.get('observaciones') as string,
       solicitante_nombre: nombre,
+      solicitante_id:     (user as Record<string, unknown>)?.['id'] as string ?? '',
       fecha_pedido:       new Date().toISOString().slice(0, 10),
-    }, { onSuccess: p => navigate(`/deposito/pedidos/${p.id}`) })
+    }, { onSuccess: p => navigate(successTo(p)) })
   }
 
   return (
     <div>
       <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/deposito/pedidos" className="text-teal-600 p-1 -ml-1">
+        <Link to={backTo} className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
         <span className="flex-1 font-semibold text-slate-800">Nuevo pedido</span>
@@ -135,12 +143,14 @@ export default function PedidoFormPage() {
           <p className="text-xs text-red-600 font-medium text-center">No se pudo guardar.</p>
         )}
 
-        {/* Dos botones: guardar borrador o enviar a gerencia */}
+        {/* Botones: borrador (no operarios) + enviar a gerencia */}
         <div className="flex gap-3">
-          <button type="submit" disabled={create.isPending}
-            className="flex-1 border border-stone-200 bg-white text-slate-600 rounded-xl py-3 text-sm font-semibold disabled:opacity-60">
-            Guardar borrador
-          </button>
+          {rol !== 'operario' && (
+            <button type="submit" disabled={create.isPending}
+              className="flex-1 border border-stone-200 bg-white text-slate-600 rounded-xl py-3 text-sm font-semibold disabled:opacity-60">
+              Guardar borrador
+            </button>
+          )}
           <button type="button" disabled={create.isPending || items.filter(it => it.material_id).length === 0}
             onClick={e => handleSubmit(e as unknown as React.FormEvent<HTMLFormElement>, true)}
             className="flex-1 flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 text-sm font-semibold disabled:opacity-60 active:bg-teal-700 transition-colors">

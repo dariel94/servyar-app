@@ -4,8 +4,10 @@ import { Search, Plus, Briefcase } from 'lucide-react'
 import { useServicios } from '../hooks/useServicios'
 import ServicioCard from '../components/ServicioCard'
 import type { EstadoServicio } from '../types'
-import { useAllAsignacionesActivas } from '../../asignaciones/hooks/useAsignaciones'
+import { useAllAsignacionesActivas, useAsignacionesByEmpleado } from '../../asignaciones/hooks/useAsignaciones'
 import { useEmpleados } from '../../personal/hooks/useEmpleados'
+import { useEmpleadoByUsuario } from '../../personal/hooks/useEmpleados'
+import { useAuth } from '../../../hooks/useAuth'
 
 type Filtro = 'todos' | EstadoServicio
 
@@ -16,7 +18,63 @@ const filtros: { key: Filtro; label: string }[] = [
   { key: 'finalizado', label: 'Finalizados' },
 ]
 
+// ── Vista para operario: solo sus servicios asignados ────────────────────────
+function ServiciosOperario() {
+  const { user } = useAuth()
+  const userId   = (user as Record<string, unknown>)?.['id'] as string ?? ''
+
+  const { data: empleado }                    = useEmpleadoByUsuario(userId)
+  const { data: asignaciones = [], isLoading} = useAsignacionesByEmpleado(empleado?.id ?? '')
+  const { data: servicios = [] }              = useServicios()
+
+  const serviciosIds = new Set(asignaciones.map(a => a.servicio))
+  const misServicios = servicios.filter(s => serviciosIds.has(s.id))
+
+  if (isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
+
+  if (!empleado) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-20 text-center px-6">
+        <Briefcase size={44} strokeWidth={1} className="text-slate-200" />
+        <p className="text-sm text-slate-400">Tu cuenta no está vinculada a un empleado.</p>
+        <p className="text-xs text-slate-300">Pedile a un admin que te vincule.</p>
+      </div>
+    )
+  }
+
+  if (misServicios.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-20 text-center px-6">
+        <Briefcase size={44} strokeWidth={1} className="text-slate-200" />
+        <p className="text-sm text-slate-400">No tenés servicios asignados actualmente.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="px-4 py-2.5 bg-stone-50 border-b border-stone-100">
+        <p className="text-xs text-slate-400">
+          {misServicios.length} servicio{misServicios.length !== 1 ? 's' : ''} asignado{misServicios.length !== 1 ? 's' : ''}
+        </p>
+      </div>
+      {misServicios.map(s => (
+        <ServicioCard key={s.id} servicio={s} operarios={[]} />
+      ))}
+    </div>
+  )
+}
+
+// ── Vista para admin/supervisor/gerencia ─────────────────────────────────────
 export default function ServiciosPage() {
+  const { rol } = useAuth()
+
+  if (rol === 'operario') return <ServiciosOperario />
+
+  return <ServiciosAdminPage />
+}
+
+function ServiciosAdminPage() {
   const [search, setSearch] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const { data: servicios, isLoading, error } = useServicios(search)
@@ -63,13 +121,9 @@ export default function ServiciosPage() {
         {filtros.map(f => {
           const isActive = filtro === f.key
           return (
-            <button
-              key={f.key}
-              onClick={() => setFiltro(f.key)}
+            <button key={f.key} onClick={() => setFiltro(f.key)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
-                isActive
-                  ? 'bg-slate-800 text-white border-slate-800 shadow-sm'
-                  : 'bg-white text-slate-500 border-stone-200'
+                isActive ? 'bg-slate-800 text-white border-slate-800 shadow-sm' : 'bg-white text-slate-500 border-stone-200'
               }`}
             >
               {f.label}
@@ -83,7 +137,6 @@ export default function ServiciosPage() {
         })}
       </div>
 
-      {/* Lista */}
       {isLoading && <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>}
       {error    && <p className="text-center text-red-500 py-16 text-sm">Error al cargar servicios</p>}
 
@@ -97,11 +150,7 @@ export default function ServiciosPage() {
       )}
 
       {filtered.map(s => (
-        <ServicioCard
-          key={s.id}
-          servicio={s}
-          operarios={operariosPorServicio[s.id]}
-        />
+        <ServicioCard key={s.id} servicio={s} operarios={operariosPorServicio[s.id]} />
       ))}
 
       <Link

@@ -22,5 +22,6 @@ export interface PedidoMaterial extends RecordModel {
   items:              PedidoItem[]
   observaciones:      string
   solicitante_nombre: string
+  solicitante_id:     string
   fecha_pedido:       string
 }

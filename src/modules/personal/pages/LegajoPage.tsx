@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Pencil, Loader2 } from 'lucide-react'
-import { useEmpleado, useUpdateEmpleado } from '../hooks/useEmpleados'
+import { ArrowLeft, Pencil, Loader2, UserCheck, UserX, UserPlus } from 'lucide-react'
+import { useEmpleado, useUpdateEmpleado, useLinkUsuario } from '../hooks/useEmpleados'
 import { useDocumentos } from '../hooks/useLegajo'
 import { getFotoUrl } from '../api'
 import DocumentosList from '../components/DocumentosList'
 import LicenciasTab from '../../licencias/components/LicenciasTab'
 import UniformesTab from '../../deposito/uniformes/components/UniformesTab'
 import { formatDate } from '../../../utils/format'
+import { useUsuarios } from '../../usuarios/hooks/useUsuarios'
+import { useAuth } from '../../../hooks/useAuth'
+import { ROL_LABELS, type Usuario } from '../../usuarios/types'
 
 type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'uniformes'
 
@@ -30,10 +33,15 @@ export default function LegajoPage() {
   const { id } = useParams<{ id: string }>()
   const [tab, setTab]                   = useState<Tab>('info')
   const [editingNotas, setEditingNotas] = useState(false)
+  const [linkingUsuario, setLinkingUsuario] = useState(false)
+  const [selectedUsuario, setSelectedUsuario] = useState('')
 
+  const { rol } = useAuth()
   const { data: empleado, isLoading } = useEmpleado(id!)
   const { data: documentos }          = useDocumentos(id!)
   const saveLegajo                    = useUpdateEmpleado(id!)
+  const linkUsuario                   = useLinkUsuario(id!)
+  const { data: usuarios }            = useUsuarios()
 
   function handleSaveNotas(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -141,6 +149,25 @@ export default function LegajoPage() {
                 ]} />
               </div>
             )}
+
+            {/* Cuenta de acceso — solo visible para admin */}
+            {rol === 'admin' && (
+              <div className="col-span-2">
+                <CuentaSection
+                  empleadoId={id!}
+                  usuarioId={empleado.usuario}
+                  usuarios={usuarios ?? []}
+                  linkingUsuario={linkingUsuario}
+                  setLinkingUsuario={setLinkingUsuario}
+                  selectedUsuario={selectedUsuario}
+                  setSelectedUsuario={setSelectedUsuario}
+                  onLink={(uid) => {
+                    linkUsuario.mutate(uid, { onSuccess: () => { setLinkingUsuario(false); setSelectedUsuario('') } })
+                  }}
+                  isPending={linkUsuario.isPending}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -246,6 +273,105 @@ function LegajoTextarea({ name, label, defaultValue }: {
         className="w-full text-sm text-slate-800 resize-none outline-none placeholder:text-slate-300"
         placeholder={`Ingresá ${label.toLowerCase()}…`}
       />
+    </div>
+  )
+}
+
+function CuentaSection({
+  usuarioId,
+  usuarios,
+  linkingUsuario,
+  setLinkingUsuario,
+  selectedUsuario,
+  setSelectedUsuario,
+  onLink,
+  isPending,
+}: {
+  empleadoId: string
+  usuarioId?: string
+  usuarios: Usuario[]
+  linkingUsuario: boolean
+  setLinkingUsuario: (v: boolean) => void
+  selectedUsuario: string
+  setSelectedUsuario: (v: string) => void
+  onLink: (uid: string | null) => void
+  isPending: boolean
+}) {
+  const vinculado = usuarios.find(u => u.id === usuarioId)
+
+  return (
+    <div>
+      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 px-0.5">
+        Cuenta de acceso
+      </p>
+      <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+        {vinculado ? (
+          <div className="px-4 py-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-teal-50 flex items-center justify-center shrink-0">
+              <UserCheck size={18} className="text-teal-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-slate-800 truncate">{vinculado.name}</p>
+              <p className="text-xs text-slate-400 truncate">{vinculado.email}</p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {ROL_LABELS[vinculado.rol] ?? vinculado.rol}
+              </p>
+            </div>
+            <button
+              onClick={() => onLink(null)}
+              disabled={isPending}
+              className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700 font-medium disabled:opacity-50 shrink-0"
+            >
+              {isPending ? <Loader2 size={13} className="animate-spin" /> : <UserX size={13} />}
+              Desvincular
+            </button>
+          </div>
+        ) : linkingUsuario ? (
+          <div className="px-4 py-3 space-y-2">
+            <select
+              value={selectedUsuario}
+              onChange={e => setSelectedUsuario(e.target.value)}
+              className="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
+              <option value="">Seleccionar usuario…</option>
+              {usuarios.map(u => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({u.email})
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              <button
+                onClick={() => selectedUsuario && onLink(selectedUsuario)}
+                disabled={!selectedUsuario || isPending}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-teal-600 text-white rounded-xl py-2 text-sm font-semibold disabled:opacity-50"
+              >
+                {isPending && <Loader2 size={13} className="animate-spin" />}
+                Vincular
+              </button>
+              <button
+                onClick={() => { setLinkingUsuario(false); setSelectedUsuario('') }}
+                className="flex-1 bg-stone-100 text-slate-600 rounded-xl py-2 text-sm font-medium"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => setLinkingUsuario(true)}
+            className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-stone-50 transition-colors"
+          >
+            <div className="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center shrink-0">
+              <UserPlus size={18} className="text-slate-400" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Sin cuenta vinculada</p>
+              <p className="text-xs text-teal-600">Tocar para vincular</p>
+            </div>
+          </button>
+        )}
+      </div>
     </div>
   )
 }

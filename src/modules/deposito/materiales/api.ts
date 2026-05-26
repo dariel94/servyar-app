@@ -36,6 +36,12 @@ export const getFotoUrl = (m: Material) =>
 export const getPedidos = () =>
   pb.collection('pedidos_materiales').getFullList<PedidoMaterial>({ sort: '-created' })
 
+export const getPedidosPropios = (userId: string) =>
+  pb.collection('pedidos_materiales').getFullList<PedidoMaterial>({
+    sort: '-created',
+    filter: `solicitante_id = "${userId}"`,
+  })
+
 export const getPedido = (id: string) =>
   pb.collection('pedidos_materiales').getOne<PedidoMaterial>(id)
 

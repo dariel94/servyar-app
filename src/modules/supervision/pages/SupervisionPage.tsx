@@ -5,6 +5,7 @@ import { useServicios } from '../../servicios/hooks/useServicios'
 import { useAllAsignacionesActivas } from '../../asignaciones/hooks/useAsignaciones'
 import { useAllLicenciasAprobadas } from '../../licencias/hooks/useLicencias'
 import { useEmpleados } from '../../personal/hooks/useEmpleados'
+import { useAsistencias } from '../../asistencia/hooks/useAsistencia'
 
 function isHoy(desde: string, hasta: string) {
   const hoy  = new Date(); hoy.setHours(12, 0, 0, 0)
@@ -18,8 +19,9 @@ export default function SupervisionPage() {
   const { data: asignaciones = [] } = useAllAsignacionesActivas()
   const { data: licencias    = [] } = useAllLicenciasAprobadas()
   const { data: empleados    = [] } = useEmpleados()
+  const { data: fichadas     = [] } = useAsistencias()      // todas las fichadas de hoy
 
-  const { alertas, asigPorServicio, licHoySet, serviciosActivos } = useMemo(() => {
+  const { alertas, asigPorServicio, licHoySet, serviciosActivos, fichadasPorServicio } = useMemo(() => {
     // Empleados con licencia aprobada que incluye hoy
     const licHoySet = new Set(
       licencias
@@ -44,8 +46,16 @@ export default function SupervisionPage() {
 
     const serviciosActivos = servicios.filter(s => s.estado === 'activo')
 
-    return { alertas, asigPorServicio, licHoySet, serviciosActivos }
-  }, [servicios, asignaciones, licencias])
+    // Empleados únicos con entrada registrada hoy, agrupados por servicio
+    const fichadasPorServicio: Record<string, Set<string>> = {}
+    for (const f of fichadas) {
+      if (!f.servicio || f.tipo !== 'entrada') continue
+      if (!fichadasPorServicio[f.servicio]) fichadasPorServicio[f.servicio] = new Set()
+      fichadasPorServicio[f.servicio].add(f.empleado)
+    }
+
+    return { alertas, asigPorServicio, licHoySet, serviciosActivos, fichadasPorServicio }
+  }, [servicios, asignaciones, licencias, fichadas])
 
   function getEmpleado(id: string) {
     return empleados.find(e => e.id === id)
@@ -141,12 +151,13 @@ export default function SupervisionPage() {
 
           <div className="space-y-2">
             {serviciosActivos.map(s => {
-              const asigIds    = asigPorServicio[s.id] ?? []
-              const conLicHoy  = asigIds.filter(id => licHoySet.has(id)).length
-              const total      = s.cantidad_personal ?? 0
-              const asignados  = asigIds.length
-              const faltantes  = Math.max(0, total - asignados)
+              const asigIds     = asigPorServicio[s.id] ?? []
+              const conLicHoy   = asigIds.filter(id => licHoySet.has(id)).length
+              const total       = s.cantidad_personal ?? 0
+              const asignados   = asigIds.length
+              const faltantes   = Math.max(0, total - asignados)
               const tieneAlerta = conLicHoy > 0
+              const ficharon    = fichadasPorServicio[s.id]?.size ?? 0
 
               return (
                 <Link
@@ -177,6 +188,12 @@ export default function SupervisionPage() {
                           label={`${asignados}/${total || '?'} operarios`}
                           ok={total > 0 && asignados >= total}
                         />
+                        {ficharon > 0 && (
+                          <span className="flex items-center gap-1 text-xs text-teal-600 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
+                            {ficharon} ficharon hoy
+                          </span>
+                        )}
                         {conLicHoy > 0 && (
                           <span className="text-xs text-amber-600 font-medium">
                             {conLicHoy} con licencia hoy

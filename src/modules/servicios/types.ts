@@ -1,4 +1,5 @@
 import type { RecordModel } from 'pocketbase'
+import type { Cliente, Localizacion } from '../clientes/types'
 
 export type TipoServicio   = 'una_vez' | 'recurrente'
 export type EstadoServicio = 'activo' | 'finalizado' | 'suspendido'
@@ -38,4 +39,9 @@ export interface Servicio extends RecordModel {
   empleados_prohibidos: EmpleadoProhibido[]
   // Notas
   observaciones:        string
+  // Expand (cuando se pide expand: 'cliente,localizacion')
+  expand?: {
+    cliente?:      Cliente
+    localizacion?: Localizacion
+  }
 }

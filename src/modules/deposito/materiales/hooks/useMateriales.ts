@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getMateriales, getMaterial, createMaterial, updateMaterial, deleteMaterial,
-  getPedidos, getPedido, createPedido, updatePedido, deletePedido,
+  getPedidos, getPedido, createPedido, updatePedido, deletePedido, getPedidosPropios,
 } from '../api'
 import type { Material, PedidoMaterial } from '../types'
 
@@ -44,6 +44,13 @@ export function useDeleteMaterial() {
 /* ── Pedidos ── */
 export const usePedidos = () =>
   useQuery({ queryKey: PEDIDO_KEY, queryFn: getPedidos })
+
+export const usePedidosPropios = (userId: string) =>
+  useQuery({
+    queryKey: [...PEDIDO_KEY, 'propios', userId],
+    queryFn: () => getPedidosPropios(userId),
+    enabled: !!userId,
+  })
 
 export const usePedido = (id: string) =>
   useQuery({ queryKey: [...PEDIDO_KEY, id], queryFn: () => getPedido(id), enabled: !!id })
