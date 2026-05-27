@@ -432,34 +432,32 @@
         "type": "text"
       },
       {
-        "autogeneratePattern": "",
+        "cascadeDelete": false,
+        "collectionId": "pbc_4204380404",
         "help": "",
         "hidden": false,
-        "id": "text3654926162",
-        "max": 0,
-        "min": 0,
+        "id": "relation3654926162",
+        "maxSelect": 1,
+        "minSelect": 0,
         "name": "empleado",
-        "pattern": "",
         "presentable": false,
-        "primaryKey": false,
-        "required": false,
+        "required": true,
         "system": false,
-        "type": "text"
+        "type": "relation"
       },
       {
-        "autogeneratePattern": "",
+        "cascadeDelete": false,
+        "collectionId": "pbc_2757060279",
         "help": "",
         "hidden": false,
-        "id": "text3414618666",
-        "max": 0,
-        "min": 0,
+        "id": "relation3414618666",
+        "maxSelect": 1,
+        "minSelect": 0,
         "name": "servicio",
-        "pattern": "",
         "presentable": false,
-        "primaryKey": false,
-        "required": false,
+        "required": true,
         "system": false,
-        "type": "text"
+        "type": "relation"
       },
       {
         "autogeneratePattern": "",
@@ -1205,19 +1203,18 @@
         "type": "text"
       },
       {
-        "autogeneratePattern": "",
+        "cascadeDelete": false,
+        "collectionId": "pbc_4204380404",
         "help": "",
         "hidden": false,
-        "id": "text2848035497",
-        "max": 0,
-        "min": 0,
-        "name": "empelado",
-        "pattern": "",
+        "id": "relation2848035497",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "empleado",
         "presentable": false,
-        "primaryKey": false,
-        "required": false,
+        "required": true,
         "system": false,
-        "type": "text"
+        "type": "relation"
       },
       {
         "autogeneratePattern": "",
@@ -1338,19 +1335,18 @@
         "type": "text"
       },
       {
-        "autogeneratePattern": "",
+        "cascadeDelete": false,
+        "collectionId": "pbc_279994318",
         "help": "",
         "hidden": false,
-        "id": "text4095515429",
-        "max": 0,
-        "min": 0,
+        "id": "relation4095515429",
+        "maxSelect": 1,
+        "minSelect": 0,
         "name": "cliente",
-        "pattern": "",
         "presentable": false,
-        "primaryKey": false,
         "required": true,
         "system": false,
-        "type": "text"
+        "type": "relation"
       },
       {
         "autogeneratePattern": "",
@@ -1900,34 +1896,32 @@
         "type": "text"
       },
       {
-        "autogeneratePattern": "",
+        "cascadeDelete": false,
+        "collectionId": "pbc_279994318",
         "help": "",
         "hidden": false,
-        "id": "text4095515429",
-        "max": 0,
-        "min": 0,
+        "id": "relation4095515429",
+        "maxSelect": 1,
+        "minSelect": 0,
         "name": "cliente",
-        "pattern": "",
         "presentable": false,
-        "primaryKey": false,
         "required": false,
         "system": false,
-        "type": "text"
+        "type": "relation"
       },
       {
-        "autogeneratePattern": "",
+        "cascadeDelete": false,
+        "collectionId": "pbc_1995384292",
         "help": "",
         "hidden": false,
-        "id": "text1427304545",
-        "max": 0,
-        "min": 0,
+        "id": "relation1427304545",
+        "maxSelect": 1,
+        "minSelect": 0,
         "name": "localizacion",
-        "pattern": "",
         "presentable": false,
-        "primaryKey": false,
         "required": false,
         "system": false,
-        "type": "text"
+        "type": "relation"
       },
       {
         "autogeneratePattern": "",
@@ -2643,6 +2637,163 @@
       }
     ],
     "indexes": [],
+    "system": false
+  },
+  {
+    "id": "pbc_liquidaciones001",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.rol = 'admin' || @request.auth.rol = 'supervisor' || @request.auth.rol = 'gerencia'",
+    "updateRule": "@request.auth.rol = 'admin' || @request.auth.rol = 'supervisor' || @request.auth.rol = 'gerencia'",
+    "deleteRule": "@request.auth.rol = 'admin'",
+    "name": "liquidaciones",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_4204380404",
+        "help": "",
+        "hidden": false,
+        "id": "relation_liq_emp01",
+        "maxSelect": 1,
+        "minSelect": 0,
+        "name": "empleado",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "date_liq_periodo1",
+        "max": "",
+        "min": "",
+        "name": "periodo",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text_liq_estado1",
+        "max": 0,
+        "min": 0,
+        "name": "estado",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "num_liq_laboral1",
+        "max": null,
+        "min": null,
+        "name": "dias_laborables",
+        "onlyInt": true,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "num_liq_present1",
+        "max": null,
+        "min": null,
+        "name": "dias_presentes",
+        "onlyInt": true,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "num_liq_horas001",
+        "max": null,
+        "min": null,
+        "name": "horas_trabajadas",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "",
+        "hidden": false,
+        "id": "json_liq_concept1",
+        "maxSize": 0,
+        "name": "conceptos",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text_liq_observ1",
+        "max": 0,
+        "min": 0,
+        "name": "observaciones",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "autodate2990389176",
+        "name": "created",
+        "onCreate": true,
+        "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate3332085495",
+        "name": "updated",
+        "onCreate": true,
+        "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_liquidaciones_emp_periodo` ON `liquidaciones` (`empleado`, `periodo`)"
+    ],
     "system": false
   }
 ]

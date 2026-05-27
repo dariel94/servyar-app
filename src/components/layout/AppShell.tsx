@@ -1,23 +1,23 @@
-import { Outlet } from 'react-router-dom'
-import { NavLink } from 'react-router-dom'
-import { LogOut, Home, Users, Building2, Briefcase, ClipboardCheck, Warehouse, ShieldCheck, CalendarCheck, ShoppingBag } from 'lucide-react'
+import { Briefcase, Building2, CalendarCheck, ClipboardCheck, Home, LogOut, ShieldCheck, ShoppingBag, UserCircle, Users, Warehouse } from 'lucide-react'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 
 const NAV_BASE = [
-  { to: '/',            label: 'Inicio',      Icon: Home,           end: true },
+  { to: '/',            label: 'Inicio',      Icon: Home,           end: true  },
   { to: '/asistencia',  label: 'Asistencia',  Icon: CalendarCheck,  end: false },
-  { to: '/personal',    label: 'Personal',    Icon: Users,          end: false },
   { to: '/clientes',    label: 'Clientes',    Icon: Building2,      end: false },
-  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,      end: false },
   { to: '/supervision', label: 'Control',     Icon: ClipboardCheck, end: false },
   { to: '/deposito',    label: 'Depósito',    Icon: Warehouse,      end: false },
+  { to: '/personal',    label: 'Personal',    Icon: Users,          end: false },
+  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,      end: false },
 ] as const
 
 const NAV_OPERARIO = [
-  { to: '/',            label: 'Inicio',      Icon: Home,          end: true },
+  { to: '/',            label: 'Inicio',      Icon: Home,          end: true  },
   { to: '/asistencia',  label: 'Asistencia',  Icon: CalendarCheck, end: false },
-  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,     end: false },
   { to: '/pedidos',     label: 'Pedidos',     Icon: ShoppingBag,   end: false },
+  { to: '/perfil',      label: 'Perfil',      Icon: UserCircle,    end: false },
+  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,     end: false },
 ] as const
 
 const NAV_ADMIN = [
@@ -41,6 +41,7 @@ export default function AppShell() {
     rol === 'admin'    ? [...NAV_BASE, ...NAV_ADMIN] :
     NAV_BASE
 
+  const userName = (user?.name as string | undefined) ?? (user?.email as string | undefined) ?? ''
   const initials = getInitials(
     user?.name as string | undefined,
     user?.email as string | undefined,
@@ -50,19 +51,25 @@ export default function AppShell() {
     <div className="flex flex-col min-h-svh bg-stone-50">
       <header className="bg-slate-900 text-white sticky top-0 z-20">
         {/* Branding + usuario */}
-        <div className="px-4 py-2.5 flex items-center gap-3 border-b border-slate-800">
-          <span className="flex-1 font-bold text-sm tracking-tight">Servyar SA</span>
-          <div className="flex items-center gap-2 shrink-0">
+        <div className="px-4 py-2.5 flex items-center justify-between gap-3 border-b border-slate-800">
+          <span className="shrink-0 font-bold text-sm tracking-tight">Servyar SA</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              
+              className="text-xs text-slate-200 font-medium truncate max-w-[140px]"
+            >
+              {userName}
+            </span>
             <div
-              title={(user?.name as string | undefined) ?? (user?.email as string | undefined) ?? ''}
-              className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold tracking-wide select-none"
+             title={userName}
+              className="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold tracking-wide select-none shrink-0"
             >
               {initials}
             </div>
             <button
               onClick={logout}
               aria-label="Cerrar sesión"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 active:bg-slate-700 transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 active:bg-slate-700 transition-colors shrink-0"
             >
               <LogOut size={17} />
             </button>

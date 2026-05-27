@@ -3,6 +3,7 @@ import { MapPin, Trash2, Plus, Loader2, ToggleLeft, ToggleRight, Pencil } from '
 import type { Localizacion } from '../types'
 import { useCreateLocalizacion, useDeleteLocalizacion, useUpdateLocalizacion, useLocalizaciones } from '../hooks/useLocalizaciones'
 import AddressAutocomplete, { type AddressResult } from '../../../components/ui/AddressAutocomplete'
+import MiniMap from '../../../components/MiniMap'
 
 const isActiva = (loc: Localizacion) => loc.activa === true || (loc.activa as unknown) === 'true'
 
@@ -189,9 +190,9 @@ export default function LocalizacionesList({ clienteId }: { clienteId: string })
                 {loc.direccion  && <p className="text-xs text-slate-500 mt-0.5">{loc.direccion}</p>}
                 {loc.referencia && <p className="text-xs text-slate-400 mt-0.5 italic">{loc.referencia}</p>}
                 {loc.lat && loc.lng && (
-                  <p className="text-xs text-teal-600 font-medium mt-0.5">
-                    {parseFloat(loc.lat).toFixed(5)}, {parseFloat(loc.lng).toFixed(5)}
-                  </p>
+                  <div className="mt-2">
+                    <MiniMap lat={loc.lat} lng={loc.lng} />
+                  </div>
                 )}
               </div>
 
@@ -238,6 +239,7 @@ export default function LocalizacionesList({ clienteId }: { clienteId: string })
                 )}
               </div>
             </div>
+
           </div>
         )
       })}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, MapPin, Users, RefreshCw, Clock } from 'lucide-react'
+import { ChevronRight, MapPin, Users, RefreshCw, Clock, CheckCircle2 } from 'lucide-react'
 import type { Servicio } from '../types'
 import { formatDateShort } from '../../../utils/format'
 
@@ -13,7 +13,13 @@ const estadoLabel: Record<string, string> = {
   activo: 'Activo', suspendido: 'Suspendido', finalizado: 'Finalizado',
 }
 
-export default function ServicioCard({ servicio: s, operarios }: { servicio: Servicio; operarios?: string[] }) {
+interface Props {
+  servicio:       Servicio
+  operarios?:     string[]  // nombres para mostrar (puede fallar si empleados no cargó)
+  asignados?:     number    // conteo directo desde asignaciones (siempre fiable)
+}
+
+export default function ServicioCard({ servicio: s, operarios, asignados }: Props) {
   const desde  = formatDateShort(s.fecha_inicio)
   const hasta  = formatDateShort(s.fecha_fin)
 
@@ -52,18 +58,11 @@ export default function ServicioCard({ servicio: s, operarios }: { servicio: Ser
               {desde} {hasta ? `→ ${hasta}` : ''}
             </span>
           )}
-          {operarios && operarios.length > 0 ? (
-            <span className="flex items-center gap-1 text-xs text-teal-600 font-medium">
-              <Users size={10} />
-              {operarios.slice(0, 2).join(', ')}
-              {operarios.length > 2 && ` +${operarios.length - 2} más`}
-            </span>
-          ) : s.cantidad_personal > 0 ? (
-            <span className="flex items-center gap-1 text-xs text-slate-400">
-              <Users size={10} />
-              {s.cantidad_personal} pers. planeadas
-            </span>
-          ) : null}
+          <PersonalBadge
+            operarios={operarios}
+            asignados={asignados}
+            planCnt={s.cantidad_personal ?? 0}
+          />
         </div>
       </div>
 
@@ -74,5 +73,56 @@ export default function ServicioCard({ servicio: s, operarios }: { servicio: Ser
         <ChevronRight size={15} className="text-slate-300" />
       </div>
     </Link>
+  )
+}
+
+// ── Sub-componente: indicador de personal ────────────────────────────────────
+
+function PersonalBadge({
+  operarios,
+  asignados,
+  planCnt,
+}: {
+  operarios?: string[]
+  asignados?: number
+  planCnt:    number
+}) {
+  // asignados es el conteo fiable desde la query directa de asignaciones.
+  // operarios puede tener menos nombres si el lookup de empleados es parcial,
+  // pero la cantidad es siempre correcta.
+  const asigCnt = asignados ?? operarios?.length ?? 0
+
+  if (asigCnt === 0 && planCnt === 0) return null
+
+  const isFull    = planCnt > 0 && asigCnt >= planCnt
+  const isPartial = asigCnt > 0 && (!planCnt || asigCnt < planCnt)
+
+  const colorCls = isFull    ? 'text-emerald-600' :
+                   isPartial ? 'text-teal-600'     :
+                               'text-slate-400'     // 0 asignados
+
+  // Texto a mostrar para los asignados
+  let asigLabel: string
+  if (asigCnt === 0) {
+    asigLabel = 'sin asignar'
+  } else if (operarios && operarios.length === asigCnt && asigCnt <= 2) {
+    asigLabel = operarios.join(', ')
+  } else {
+    asigLabel = `${asigCnt} asignado${asigCnt !== 1 ? 's' : ''}`
+  }
+
+  return (
+    <span className={`flex items-center gap-1 text-xs font-medium ${colorCls}`}>
+      {isFull
+        ? <CheckCircle2 size={11} />
+        : <Users size={10} className={asigCnt === 0 ? 'text-slate-400' : ''} />
+      }
+      <span className={asigCnt === 0 ? 'font-normal' : ''}>{asigLabel}</span>
+      {planCnt > 0 && (
+        <span className="text-slate-400 font-normal">
+          {asigCnt > 0 ? `· ${planCnt} plan.` : `· ${planCnt} planeados`}
+        </span>
+      )}
+    </span>
   )
 }

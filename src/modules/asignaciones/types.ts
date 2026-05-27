@@ -1,7 +1,7 @@
 import type { RecordModel } from 'pocketbase'
 import type { Servicio } from '../servicios/types'
 
-export type TurnoAsignacion = 'mañana' | 'tarde' | 'noche' | 'completo'
+export type TurnoAsignacion = 'part_time' | 'full_time'
 
 // Kept for backwards compatibility — Servicio ya incluye expand?.localizacion
 export type AsignacionServicioExpand = Servicio

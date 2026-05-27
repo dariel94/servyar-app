@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, Loader2, Plus, X } from 'lucide-react'
 import { useServicio, useCreateServicio, useUpdateServicio, useDeleteServicio } from '../hooks/useServicios'
@@ -18,7 +18,18 @@ export default function ServicioFormPage() {
   const create = useCreateServicio()
   const update = useUpdateServicio(id ?? '')
 
-  const [clienteId, setClienteId] = useState(servicio?.cliente ?? '')
+  const [clienteId, setClienteId]         = useState(servicio?.cliente ?? '')
+  const [localizacionId, setLocalizacionId] = useState(servicio?.localizacion ?? '')
+
+  // En edición, sincronizar los selects cuando llega el servicio del servidor
+  useEffect(() => {
+    if (servicio) {
+      if (!clienteId)     setClienteId(servicio.cliente ?? '')
+      if (!localizacionId) setLocalizacionId(servicio.localizacion ?? '')
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [servicio?.id])
+
   const { data: localizaciones = [] } = useLocalizaciones(clienteId || (servicio?.cliente ?? ''))
 
   const [confirmDelete, setConfirmDelete]           = useState(false)
@@ -138,8 +149,8 @@ export default function ServicioFormPage() {
             <select
               name="cliente"
               required
-              defaultValue={servicio?.cliente ?? ''}
-              onChange={e => setClienteId(e.target.value)}
+              value={clienteId}
+              onChange={e => { setClienteId(e.target.value); setLocalizacionId('') }}
               className={inputClass}
             >
               <option value="">Seleccionar cliente…</option>
@@ -152,7 +163,8 @@ export default function ServicioFormPage() {
             <select
               name="localizacion"
               required
-              defaultValue={servicio?.localizacion ?? ''}
+              value={localizacionId}
+              onChange={e => setLocalizacionId(e.target.value)}
               className={inputClass}
               disabled={!clienteId && !servicio?.cliente}
             >

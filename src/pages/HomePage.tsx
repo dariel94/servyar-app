@@ -1,5 +1,10 @@
 import { Link } from 'react-router-dom'
-import { Users, Building2, Briefcase, Warehouse, CalendarCheck, ShoppingBag, MapPin, LogIn, LogOut, AlertCircle } from 'lucide-react'
+import {
+  Users, Building2, Briefcase, Warehouse,
+  CalendarCheck, ShoppingBag, MapPin,
+  LogIn, LogOut, AlertCircle,
+  ClipboardCheck, ShieldCheck,
+} from 'lucide-react'
 import { useAuth, type RolUsuario } from '../hooks/useAuth'
 import { useEmpleados } from '../modules/personal/hooks/useEmpleados'
 import { useEmpleadoByUsuario } from '../modules/personal/hooks/useEmpleados'
@@ -7,7 +12,8 @@ import { useClientes } from '../modules/clientes/hooks/useClientes'
 import { useServicios } from '../modules/servicios/hooks/useServicios'
 import { useMaquinas } from '../modules/deposito/maquinas/hooks/useMaquinas'
 import { useAsignacionesFichaje } from '../modules/asignaciones/hooks/useAsignaciones'
-import { useUltimaFichada } from '../modules/asistencia/hooks/useAsistencia'
+import { useUltimaFichada, useAsistencias } from '../modules/asistencia/hooks/useAsistencia'
+import { useUsuarios } from '../modules/usuarios/hooks/useUsuarios'
 
 const rolLabel: Record<RolUsuario, string> = {
   admin:      'Administrador',
@@ -147,19 +153,19 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
       {/* Accesos rápidos */}
       <div>
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Accesos rápidos</p>
-        <div className="space-y-3">
+        <div className="grid grid-cols-3 gap-2.5">
           {accesos.map(({ to, label, desc, Icon, iconBg }) => (
             <Link
               key={to}
               to={to}
-              className="flex items-center gap-4 bg-white border border-stone-100 rounded-2xl px-4 py-4 active:bg-stone-50 transition-colors"
+              className="bg-white border border-stone-100 rounded-xl p-3 flex flex-col items-center gap-2.5 text-center active:bg-stone-50 transition-colors"
             >
-              <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
-                <Icon size={20} strokeWidth={1.75} className="text-white" />
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${iconBg}`}>
+                <Icon size={19} strokeWidth={1.75} className="text-white" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-800">{label}</p>
-                <p className="text-xs text-slate-400 mt-0.5">{desc}</p>
+                <p className="text-xs font-semibold text-slate-700 leading-tight">{label}</p>
+                <p className="text-[10px] text-slate-400 mt-0.5 leading-tight">{desc}</p>
               </div>
             </Link>
           ))}
@@ -171,21 +177,35 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
 
 // ── Vista para admin/gerencia/supervisor ─────────────────────────────────────
 function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: RolUsuario }) {
-  const { data: empleados = [] } = useEmpleados()
-  const { data: clientes  = [] } = useClientes()
-  const { data: servicios = [] } = useServicios()
-  const { data: maquinas  = [] } = useMaquinas()
+  const { data: empleados   = [] } = useEmpleados()
+  const { data: clientes    = [] } = useClientes()
+  const { data: servicios   = [] } = useServicios()
+  const { data: maquinas    = [] } = useMaquinas()
+  const { data: asistencias = [] } = useAsistencias()
+  const { data: usuarios    = [] } = useUsuarios()
 
   const empleadosActivos = empleados.filter(e => e.estado === 'activo').length
   const serviciosActivos = servicios.filter(s => s.estado === 'activo').length
   const maquinasOp       = maquinas.filter(m => m.estado === 'operativa').length
+  // Empleados únicos que ficharon entrada hoy
+  const fichadosHoy      = new Set(
+    asistencias.filter(f => f.tipo === 'entrada').map(f => f.empleado),
+  ).size
 
-  const modules = [
-    { to: '/personal',    label: 'Personal',  Icon: Users,      iconBg: 'bg-teal-500',   count: empleadosActivos, subtitle: 'activos' },
-    { to: '/clientes',    label: 'Clientes',  Icon: Building2,  iconBg: 'bg-slate-700',  count: clientes.length,  subtitle: 'registrados' },
-    { to: '/servicios',   label: 'Servicios', Icon: Briefcase,  iconBg: 'bg-violet-500', count: serviciosActivos, subtitle: 'activos' },
-    { to: '/deposito',    label: 'Depósito',  Icon: Warehouse,  iconBg: 'bg-slate-600',  count: maquinasOp,       subtitle: 'máq. operativas' },
+  // Módulos en orden alfabético
+  const modulesBase = [
+    { to: '/asistencia',  label: 'Asistencia', Icon: CalendarCheck,  iconBg: 'bg-teal-600',   count: fichadosHoy,      subtitle: 'ficharon hoy'      },
+    { to: '/clientes',    label: 'Clientes',   Icon: Building2,      iconBg: 'bg-slate-700',  count: clientes.length,  subtitle: 'registrados'       },
+    { to: '/supervision', label: 'Control',    Icon: ClipboardCheck, iconBg: 'bg-amber-600',  count: serviciosActivos, subtitle: 'servicios activos' },
+    { to: '/deposito',    label: 'Depósito',   Icon: Warehouse,      iconBg: 'bg-slate-600',  count: maquinasOp,       subtitle: 'máq. operativas'   },
+    { to: '/personal',    label: 'Personal',   Icon: Users,          iconBg: 'bg-teal-500',   count: empleadosActivos, subtitle: 'activos'           },
+    { to: '/servicios',   label: 'Servicios',  Icon: Briefcase,      iconBg: 'bg-violet-500', count: serviciosActivos, subtitle: 'activos'           },
   ]
+
+  // Usuarios solo visible para admin
+  const modules = rol === 'admin'
+    ? [...modulesBase, { to: '/usuarios', label: 'Usuarios', Icon: ShieldCheck, iconBg: 'bg-rose-700', count: usuarios.length, subtitle: 'registrados' }]
+    : modulesBase
 
   return (
     <div className="px-4 py-5 space-y-7">
@@ -199,17 +219,17 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
 
       <div>
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Módulos</p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-2.5">
           {modules.map(({ to, label, Icon, iconBg, count, subtitle }) => (
             <Link key={to} to={to}
-              className="bg-white border border-stone-100 rounded-2xl p-4 flex flex-col gap-4 active:bg-stone-50 transition-colors">
-              <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${iconBg}`}>
-                <Icon size={20} strokeWidth={1.75} className="text-white" />
+              className="bg-white border border-stone-100 rounded-xl p-3 flex flex-col gap-3 active:bg-stone-50 transition-colors">
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${iconBg}`}>
+                <Icon size={17} strokeWidth={1.75} className="text-white" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-800 leading-none">{count}</p>
-                <p className="text-xs text-slate-400 mt-1">{subtitle}</p>
-                <p className="text-sm font-semibold text-slate-600 mt-2">{label}</p>
+                <p className="text-xl font-bold text-slate-800 leading-none">{count}</p>
+                <p className="text-[10px] text-slate-400 mt-1 leading-tight">{subtitle}</p>
+                <p className="text-xs font-semibold text-slate-600 mt-1.5">{label}</p>
               </div>
             </Link>
           ))}
