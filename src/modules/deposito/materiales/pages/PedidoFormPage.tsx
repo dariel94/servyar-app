@@ -1,28 +1,44 @@
-import { useState } from 'react'
-import { useNavigate, Link, useLocation } from 'react-router-dom'
-import { ArrowLeft, Loader2, Plus, X } from 'lucide-react'
-import { useCreatePedido } from '../hooks/useMateriales'
-import { useMateriales } from '../hooks/useMateriales'
-import { useAuth } from '../../../../hooks/useAuth'
-import type { PedidoItem } from '../types'
+import { useState }                         from 'react'
+import { useNavigate, Link, useLocation }   from 'react-router-dom'
+import { ArrowLeft, Loader2, Plus, X, Zap } from 'lucide-react'
+import { useCreatePedido, useMateriales }   from '../hooks/useMateriales'
+import { useAuth }                          from '../../../../hooks/useAuth'
+import { useServicios }                     from '../../../servicios/hooks/useServicios'
+import type { PedidoItem }                  from '../types'
 
 export default function PedidoFormPage() {
   const navigate  = useNavigate()
   const location  = useLocation()
   const { user, rol } = useAuth()
   const { data: materiales = [] } = useMateriales()
+  const { data: servicios  = [] } = useServicios()
   const create = useCreatePedido()
 
-  // Si la ruta actual es /pedidos/nuevo (ruta operario), navegar a /pedidos
   const isOperarioRoute = location.pathname.startsWith('/pedidos')
   const backTo    = isOperarioRoute ? '/pedidos' : '/deposito/pedidos'
   const successTo = (p: { id: string }) =>
     isOperarioRoute ? '/pedidos' : `/deposito/pedidos/${p.id}`
 
-  const [items, setItems] = useState<PedidoItem[]>([])
+  const [items,    setItems]    = useState<PedidoItem[]>([])
+  const [servicio, setServicio] = useState('')
+
+  const serviciosActivos = servicios.filter(s => s.estado === 'activo')
 
   function addItem() {
     setItems(prev => [...prev, { material_id: '', nombre: '', unidad: '', cantidad: 1 }])
+  }
+
+  /** Carga todos los materiales con pedido_habitual > 0 como ítems del pedido */
+  function autoCargar() {
+    const habituales = materiales
+      .filter(m => (m.pedido_habitual ?? 0) > 0)
+      .map(m => ({
+        material_id: m.id,
+        nombre:      m.nombre,
+        unidad:      m.unidad,
+        cantidad:    m.pedido_habitual,
+      }))
+    if (habituales.length > 0) setItems(habituales)
   }
 
   function updateItem(i: number, field: keyof PedidoItem, value: string | number) {
@@ -54,6 +70,8 @@ export default function PedidoFormPage() {
       ?? (solicitante['email'] as string | undefined)
       ?? 'Desconocido'
 
+    const servSeleccionado = serviciosActivos.find(s => s.id === servicio)
+
     create.mutate({
       estado:             enviar ? 'pendiente' : (rol === 'operario' ? 'pendiente' : 'borrador'),
       items:              items.filter(it => it.material_id),
@@ -61,8 +79,12 @@ export default function PedidoFormPage() {
       solicitante_nombre: nombre,
       solicitante_id:     (user as Record<string, unknown>)?.['id'] as string ?? '',
       fecha_pedido:       new Date().toISOString().slice(0, 10),
+      servicio:           servicio || undefined,
+      servicio_nombre:    servSeleccionado?.nombre ?? '',
     }, { onSuccess: p => navigate(successTo(p)) })
   }
+
+  const habitualesDisponibles = materiales.filter(m => (m.pedido_habitual ?? 0) > 0).length
 
   return (
     <div>
@@ -74,24 +96,60 @@ export default function PedidoFormPage() {
       </div>
 
       <form onSubmit={e => handleSubmit(e, false)} className="px-4 py-4 space-y-4">
+
+        {/* Servicio (opcional) */}
+        <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+          <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
+            Servicio (opcional)
+          </p>
+          <div className="px-4 py-3">
+            <select
+              value={servicio}
+              onChange={e => setServicio(e.target.value)}
+              className={IC}
+            >
+              <option value="">— Sin especificar —</option>
+              {serviciosActivos.map(s => (
+                <option key={s.id} value={s.id}>{s.nombre}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         {/* Ítems */}
         <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 bg-stone-50 border-b border-stone-100">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
               Materiales solicitados
             </p>
-            <button type="button" onClick={addItem}
-              className="flex items-center gap-1 text-teal-600 text-xs font-semibold">
-              <Plus size={13} /> Agregar
-            </button>
+            <div className="flex items-center gap-2">
+              {habitualesDisponibles > 0 && items.length === 0 && (
+                <button type="button" onClick={autoCargar}
+                  className="flex items-center gap-1 text-violet-600 text-xs font-semibold">
+                  <Zap size={12} /> Cargar habituales
+                </button>
+              )}
+              <button type="button" onClick={addItem}
+                className="flex items-center gap-1 text-teal-600 text-xs font-semibold">
+                <Plus size={13} /> Agregar
+              </button>
+            </div>
           </div>
 
           {items.length === 0 ? (
-            <div className="px-4 py-6 text-center">
+            <div className="px-4 py-6 text-center space-y-2">
               <p className="text-sm text-slate-400">Sin ítems</p>
-              <button type="button" onClick={addItem} className="text-teal-600 text-sm font-medium mt-1">
-                Agregar material
-              </button>
+              <div className="flex justify-center gap-3">
+                <button type="button" onClick={addItem} className="text-teal-600 text-sm font-medium">
+                  Agregar material
+                </button>
+                {habitualesDisponibles > 0 && (
+                  <button type="button" onClick={autoCargar}
+                    className="flex items-center gap-1 text-violet-600 text-sm font-medium">
+                    <Zap size={14} /> Cargar habituales ({habitualesDisponibles})
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="divide-y divide-stone-100">
@@ -143,7 +201,6 @@ export default function PedidoFormPage() {
           <p className="text-xs text-red-600 font-medium text-center">No se pudo guardar.</p>
         )}
 
-        {/* Botones: borrador (no operarios) + enviar a gerencia */}
         <div className="flex gap-3">
           {rol !== 'operario' && (
             <button type="submit" disabled={create.isPending}
@@ -151,7 +208,8 @@ export default function PedidoFormPage() {
               Guardar borrador
             </button>
           )}
-          <button type="button" disabled={create.isPending || items.filter(it => it.material_id).length === 0}
+          <button type="button"
+            disabled={create.isPending || items.filter(it => it.material_id).length === 0}
             onClick={e => handleSubmit(e as unknown as React.FormEvent<HTMLFormElement>, true)}
             className="flex-1 flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 text-sm font-semibold disabled:opacity-60 active:bg-teal-700 transition-colors">
             {create.isPending && <Loader2 size={14} className="animate-spin" />}

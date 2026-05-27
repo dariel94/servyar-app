@@ -52,6 +52,14 @@ export default function PedidoDetailPage() {
           )}
         </div>
 
+        {/* Servicio */}
+        {pedido.servicio_nombre && (
+          <div className="bg-stone-50 rounded-xl border border-stone-100 px-4 py-3 flex items-center gap-2">
+            <span className="text-xs text-slate-400">Servicio:</span>
+            <span className="text-xs font-medium text-teal-700">{pedido.servicio_nombre}</span>
+          </div>
+        )}
+
         {/* Ítems */}
         <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
           <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">

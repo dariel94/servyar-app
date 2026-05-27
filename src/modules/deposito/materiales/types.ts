@@ -5,6 +5,8 @@ export interface Material extends RecordModel {
   descripcion:     string
   unidad:          string   // litros, kg, unidades, metros…
   pedido_habitual: number
+  stock_actual:    number
+  stock_minimo:    number
   foto:            string
 }
 
@@ -24,4 +26,6 @@ export interface PedidoMaterial extends RecordModel {
   solicitante_nombre: string
   solicitante_id:     string
   fecha_pedido:       string
+  servicio:           string   // id opcional
+  servicio_nombre:    string   // desnormalizado
 }

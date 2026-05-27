@@ -1679,6 +1679,41 @@
         "type": "text"
       },
       {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_mat_unidad1",
+        "max": 0, "min": 0,
+        "name": "unidad",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "num_mat_stock01",
+        "max": null, "min": null,
+        "name": "stock_actual",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "num_mat_minimo1",
+        "max": null, "min": null,
+        "name": "stock_minimo",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
         "help": "",
         "hidden": false,
         "id": "file3940301797",
@@ -1830,6 +1865,31 @@
         "required": false,
         "system": false,
         "type": "date"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_2757060279",
+        "help": "", "hidden": false,
+        "id": "rel_ped_servic01",
+        "maxSelect": 1, "minSelect": 0,
+        "name": "servicio",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_ped_svnomb1",
+        "max": 0, "min": 0,
+        "name": "servicio_nombre",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
       },
       {
         "hidden": false,
@@ -2794,6 +2854,136 @@
     "indexes": [
       "CREATE UNIQUE INDEX `idx_liquidaciones_emp_periodo` ON `liquidaciones` (`empleado`, `periodo`)"
     ],
+    "system": false
+  },
+  {
+    "id": "pbc_mantenmaq01",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\"",
+    "deleteRule": "@request.auth.id != \"\"",
+    "name": "mantenimientos_maquinas",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "", "hidden": false,
+        "id": "text3208210256",
+        "max": 15, "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": true,
+        "collectionId": "pbc_58908755",
+        "help": "", "hidden": false,
+        "id": "rel_mnt_maquin1",
+        "maxSelect": 1, "minSelect": 0,
+        "name": "maquina",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "date_mnt_fecha1",
+        "max": "", "min": "",
+        "name": "fecha",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_mnt_descr1",
+        "max": 0, "min": 0,
+        "name": "descripcion",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_mnt_tecni1",
+        "max": 0, "min": 0,
+        "name": "tecnico",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "num_mnt_costo1",
+        "max": null, "min": null,
+        "name": "costo",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_mnt_result1",
+        "max": 0, "min": 0,
+        "name": "resultado",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_mnt_obs001",
+        "max": 0, "min": 0,
+        "name": "observaciones",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "autodate_mnt_cr1",
+        "name": "created",
+        "onCreate": true, "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate_mnt_up1",
+        "name": "updated",
+        "onCreate": true, "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [],
     "system": false
   },
   {

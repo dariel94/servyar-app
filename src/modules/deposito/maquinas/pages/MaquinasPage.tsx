@@ -96,7 +96,7 @@ export default function MaquinasPage() {
         {filtered.map(m => {
           const est = estadoConfig[m.estado] ?? estadoConfig.operativa
           return (
-            <Link key={m.id} to={`/deposito/maquinas/${m.id}/editar`}
+            <Link key={m.id} to={`/deposito/maquinas/${m.id}`}
               className="flex items-center gap-3.5 bg-white px-4 py-4 active:bg-stone-50 transition-colors">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 m.estado === 'operativa' ? 'bg-emerald-50' :

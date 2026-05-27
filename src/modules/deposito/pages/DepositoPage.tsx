@@ -10,6 +10,7 @@ export default function DepositoPage() {
 
   const enReparacion = maquinas.filter(m => m.estado === 'en_reparacion').length
   const pendientes   = pedidos.filter(p => p.estado === 'pendiente').length
+  const stockBajo    = materiales.filter(m => m.stock_minimo > 0 && m.stock_actual <= m.stock_minimo).length
 
   const sections = [
     {
@@ -26,7 +27,7 @@ export default function DepositoPage() {
       Icon:     Package,
       iconBg:   'bg-teal-50 text-teal-600',
       stat:     `${materiales.length} registrados`,
-      alert:    null,
+      alert:    stockBajo > 0 ? `${stockBajo} con stock bajo` : null,
     },
     {
       to:       '/deposito/pedidos',

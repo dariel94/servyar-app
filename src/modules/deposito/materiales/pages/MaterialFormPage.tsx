@@ -38,6 +38,8 @@ export default function MaterialFormPage() {
       descripcion:     fd.get('descripcion') as string,
       unidad:          fd.get('unidad') as string,
       pedido_habitual: Number(fd.get('pedido_habitual')) || 0,
+      stock_actual:    Number(fd.get('stock_actual')) || 0,
+      stock_minimo:    Number(fd.get('stock_minimo')) || 0,
     }
     if (isEdit) {
       update.mutate({ id: id!, data, foto }, { onSuccess: () => navigate('/deposito/materiales') })
@@ -94,6 +96,19 @@ export default function MaterialFormPage() {
           <Field label="Cantidad pedido habitual">
             <input name="pedido_habitual" type="number" min="0"
               defaultValue={material?.pedido_habitual ?? 1} className={IC} />
+          </Field>
+        </Section>
+
+        <Section title="Stock">
+          <Field label="Stock actual">
+            <input name="stock_actual" type="number" min="0" step="0.1"
+              defaultValue={material?.stock_actual ?? 0} className={IC} />
+          </Field>
+          <Field label="Stock mínimo (alerta)">
+            <input name="stock_minimo" type="number" min="0" step="0.1"
+              defaultValue={material?.stock_minimo ?? 0}
+              placeholder="0 = sin alerta"
+              className={IC} />
           </Field>
         </Section>
 

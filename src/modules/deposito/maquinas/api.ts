@@ -1,5 +1,7 @@
 import { pb } from '../../../lib/pocketbase'
-import type { Maquina } from './types'
+import type { Maquina, Mantenimiento, NuevoMantenimiento } from './types'
+
+// ── Máquinas ──────────────────────────────────────────────────────────────────
 
 export const getMaquinas = () =>
   pb.collection('maquinas').getFullList<Maquina>({ sort: 'nombre' })
@@ -15,3 +17,21 @@ export const updateMaquina = (id: string, data: Partial<Maquina>) =>
 
 export const deleteMaquina = (id: string) =>
   pb.collection('maquinas').delete(id)
+
+// ── Mantenimientos ────────────────────────────────────────────────────────────
+
+export const getMantenimientosByMaquina = (maquinaId: string) =>
+  pb.collection('mantenimientos_maquinas').getFullList<Mantenimiento>({
+    filter:     `maquina = "${maquinaId}"`,
+    sort:       '-fecha',
+    requestKey: null,
+  })
+
+export const createMantenimiento = (data: NuevoMantenimiento) =>
+  pb.collection('mantenimientos_maquinas').create<Mantenimiento>(data)
+
+export const updateMantenimiento = (id: string, data: Partial<NuevoMantenimiento>) =>
+  pb.collection('mantenimientos_maquinas').update<Mantenimiento>(id, data)
+
+export const deleteMantenimiento = (id: string) =>
+  pb.collection('mantenimientos_maquinas').delete(id)
