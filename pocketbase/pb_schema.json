@@ -2795,5 +2795,263 @@
       "CREATE UNIQUE INDEX `idx_liquidaciones_emp_periodo` ON `liquidaciones` (`empleado`, `periodo`)"
     ],
     "system": false
+  },
+  {
+    "id": "pbc_visitas00001",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\"",
+    "deleteRule": "@request.auth.id != \"\"",
+    "name": "visitas",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "", "hidden": false,
+        "id": "text3208210256",
+        "max": 15, "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "help": "", "hidden": false,
+        "id": "rel_vis_superv01",
+        "maxSelect": 1, "minSelect": 0,
+        "name": "supervisor",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_2757060279",
+        "help": "", "hidden": false,
+        "id": "rel_vis_servic01",
+        "maxSelect": 1, "minSelect": 0,
+        "name": "servicio",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_vis_obs001",
+        "max": 0, "min": 0,
+        "name": "observaciones",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "num_vis_lat0001",
+        "max": null, "min": null,
+        "name": "latitud",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "num_vis_lng0001",
+        "max": null, "min": null,
+        "name": "longitud",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "text_vis_fechahr",
+        "max": 0, "min": 0,
+        "name": "fecha_hora",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "file_vis_foto01",
+        "maxSelect": 1,
+        "maxSize": 5242880,
+        "mimeTypes": ["image/jpeg", "image/png", "image/webp"],
+        "name": "foto",
+        "presentable": false,
+        "protected": false,
+        "required": false,
+        "system": false,
+        "thumbs": ["200x200"],
+        "type": "file"
+      },
+      {
+        "hidden": false,
+        "id": "autodate_vis_cr1",
+        "name": "created",
+        "onCreate": true, "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate_vis_up1",
+        "name": "updated",
+        "onCreate": true, "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [],
+    "system": false
+  },
+  {
+    "id": "pbc_capacita0001",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.id != \"\"",
+    "updateRule": "@request.auth.id != \"\"",
+    "deleteRule": "@request.auth.id != \"\"",
+    "name": "capacitaciones",
+    "type": "base",
+    "fields": [
+      {
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "help": "", "hidden": false,
+        "id": "text3208210256",
+        "max": 15, "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
+        "required": true,
+        "system": true,
+        "type": "text"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "_pb_users_auth_",
+        "help": "", "hidden": false,
+        "id": "rel_cap_superv01",
+        "maxSelect": 1, "minSelect": 0,
+        "name": "supervisor",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "cascadeDelete": false,
+        "collectionId": "pbc_2757060279",
+        "help": "", "hidden": false,
+        "id": "rel_cap_servic01",
+        "maxSelect": 1, "minSelect": 0,
+        "name": "servicio",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "relation"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_cap_tema001",
+        "max": 0, "min": 0,
+        "name": "tema",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "date_cap_fecha01",
+        "max": "", "min": "",
+        "name": "fecha",
+        "presentable": false,
+        "required": true,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "help": "", "hidden": false,
+        "id": "json_cap_empls01",
+        "maxSize": 0,
+        "name": "empleados_presentes",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_cap_result1",
+        "max": 0, "min": 0,
+        "name": "resultado",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "", "hidden": false,
+        "id": "text_cap_obs001",
+        "max": 0, "min": 0,
+        "name": "observaciones",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "autodate_cap_cr1",
+        "name": "created",
+        "onCreate": true, "onUpdate": false,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      },
+      {
+        "hidden": false,
+        "id": "autodate_cap_up1",
+        "name": "updated",
+        "onCreate": true, "onUpdate": true,
+        "presentable": false,
+        "system": false,
+        "type": "autodate"
+      }
+    ],
+    "indexes": [],
+    "system": false
   }
 ]
