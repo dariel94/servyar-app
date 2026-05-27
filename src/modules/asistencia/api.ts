@@ -33,10 +33,10 @@ export async function getUltimaFichada(empleadoId: string): Promise<Asistencia |
 }
 
 export async function getFichadasPropias(empleadoId: string, fecha: string): Promise<Asistencia[]> {
-  // fecha: 'YYYY-MM-DD'
   return pb.collection('asistencias').getFullList<Asistencia>({
     filter: `empleado = "${empleadoId}" && fecha_hora >= "${fecha} 00:00:00" && fecha_hora <= "${fecha} 23:59:59"`,
     sort: '-fecha_hora',
+    expand: 'servicio',
     requestKey: null,
   })
 }
@@ -67,8 +67,7 @@ export async function getAsistencias(opts: GetAsistenciasOpts = {}): Promise<Asi
 }
 
 /**
- * Fichadas de un servicio específico para una fecha dada (default: hoy).
- * empleado y servicio son campos relation → expand nativo funciona.
+ * Fichadas de un servicio específico para una fecha dada.
  */
 export async function getFichadasByServicio(servicioId: string, fecha?: string): Promise<Asistencia[]> {
   const day = fecha ?? new Date().toISOString().slice(0, 10)
@@ -78,4 +77,52 @@ export async function getFichadasByServicio(servicioId: string, fecha?: string):
     expand: 'empleado',
     requestKey: null,
   })
+}
+
+/**
+ * Todas las fichadas de un servicio en un rango de fechas.
+ */
+export async function getFichadasByServicioRango(
+  servicioId: string,
+  fechaDesde: string,
+  fechaHasta: string,
+): Promise<Asistencia[]> {
+  return pb.collection('asistencias').getFullList<Asistencia>({
+    filter: `servicio = "${servicioId}" && fecha_hora >= "${fechaDesde} 00:00:00" && fecha_hora <= "${fechaHasta} 23:59:59"`,
+    sort: '-fecha_hora',
+    expand: 'empleado',
+    requestKey: null,
+  })
+}
+
+// ── ABM propio del operario ───────────────────────────────────────────────────
+
+/**
+ * Historial de fichadas de un empleado en un rango de fechas.
+ */
+export async function getFichadasPropiasRango(
+  empleadoId: string,
+  fechaDesde: string,
+  fechaHasta: string,
+): Promise<Asistencia[]> {
+  return pb.collection('asistencias').getFullList<Asistencia>({
+    filter: `empleado = "${empleadoId}" && fecha_hora >= "${fechaDesde} 00:00:00" && fecha_hora <= "${fechaHasta} 23:59:59"`,
+    sort: '-fecha_hora',
+    expand: 'servicio',
+    requestKey: null,
+  })
+}
+
+export interface UpdateFichadaData {
+  tipo?:       TipoFichada
+  fecha_hora?: string        // "YYYY-MM-DD HH:mm:ss"
+  servicio?:   string        // id o "" para limpiar
+}
+
+export async function updateFichada(id: string, data: UpdateFichadaData): Promise<Asistencia> {
+  return pb.collection('asistencias').update<Asistencia>(id, data)
+}
+
+export async function deleteFichada(id: string): Promise<void> {
+  await pb.collection('asistencias').delete(id)
 }

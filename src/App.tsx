@@ -27,6 +27,7 @@ import UsuariosPage from './modules/usuarios/pages/UsuariosPage'
 import UsuarioFormPage from './modules/usuarios/pages/UsuarioFormPage'
 import AsistenciaPage from './modules/asistencia/pages/AsistenciaPage'
 import PedidosOperarioPage from './modules/deposito/materiales/pages/PedidosOperarioPage'
+import PerfilPage from './pages/PerfilPage'
 
 export default function App() {
   return (
@@ -41,6 +42,9 @@ export default function App() {
 
           {/* Asistencia */}
           <Route path="/asistencia" element={<AsistenciaPage />} />
+
+          {/* Perfil del usuario (todos los roles) */}
+          <Route path="/perfil" element={<PerfilPage />} />
 
           {/* Servicios: la página detecta el rol internamente */}
           <Route path="/servicios"     element={<ServiciosPage />} />

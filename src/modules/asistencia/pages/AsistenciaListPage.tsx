@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight, LogIn, LogOut, MapPin, Clock, Users } from 'lucide-react'
 import { useAsistencias } from '../hooks/useAsistencia'
 import type { Asistencia } from '../types'
+import MiniMap from '../../../components/MiniMap'
 
 function isoToDisplay(fechaIso: string) {
   return new Date(fechaIso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
@@ -157,39 +158,56 @@ export default function AsistenciaListPage() {
 
 function FichadaRow({ fichada }: { fichada: Asistencia }) {
   const isEntrada = fichada.tipo === 'entrada'
+  const svc       = fichada.expand?.servicio
+  const loc       = svc?.expand?.localizacion
+  const direccion = loc?.direccion ?? svc?.nombre_localizacion ?? null
+
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-        isEntrada ? 'bg-emerald-50' : 'bg-slate-100'
-      }`}>
-        {isEntrada
-          ? <LogIn size={15} className="text-emerald-600" />
-          : <LogOut size={15} className="text-slate-500" />}
+    <div className="px-4 py-3 space-y-2">
+
+      {/* Fila 1: icono tipo + hora */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+            isEntrada ? 'bg-emerald-50' : 'bg-slate-100'
+          }`}>
+            {isEntrada
+              ? <LogIn  size={13} className="text-emerald-600" />
+              : <LogOut size={13} className="text-slate-500"  />}
+          </div>
+          <span className={`text-sm font-semibold ${isEntrada ? 'text-emerald-700' : 'text-slate-600'}`}>
+            {isEntrada ? 'Entrada' : 'Salida'}
+          </span>
+        </div>
+        <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0">
+          <Clock size={12} />
+          {isoToDisplay(fichada.fecha_hora)}
+        </div>
       </div>
 
-      <div className="flex-1 min-w-0">
-        <p className={`text-sm font-medium ${isEntrada ? 'text-emerald-700' : 'text-slate-700'}`}>
-          {isEntrada ? 'Entrada' : 'Salida'}
-        </p>
-        {fichada.latitud && fichada.longitud ? (
-          <a
-            href={`https://maps.google.com/?q=${fichada.latitud},${fichada.longitud}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-xs text-slate-400 hover:text-teal-600 mt-0.5"
-          >
-            <MapPin size={11} />
-            {fichada.latitud.toFixed(5)}, {fichada.longitud.toFixed(5)}
-          </a>
-        ) : (
-          <p className="text-xs text-slate-300 mt-0.5">Sin ubicación</p>
+      {/* Fila 2: servicio + dirección + mapa (en fila) */}
+      <div className="flex items-start gap-2 pl-9">
+        <div className="flex-1 min-w-0 space-y-0.5">
+          {svc ? (
+            <p className="text-xs font-semibold text-slate-700">{svc.nombre}</p>
+          ) : (
+            <p className="text-xs text-slate-400 italic">Sin servicio asignado</p>
+          )}
+          {direccion && (
+            <p className="flex items-start gap-1 text-xs text-slate-400 leading-snug">
+              <MapPin size={10} className="shrink-0 mt-0.5" />
+              {direccion}
+            </p>
+          )}
+          {!fichada.latitud && !fichada.longitud && (
+            <p className="text-xs text-slate-300">Sin ubicación GPS</p>
+          )}
+        </div>
+        {fichada.latitud && fichada.longitud && (
+          <MiniMap lat={fichada.latitud} lng={fichada.longitud} size="w-20 h-20" />
         )}
       </div>
 
-      <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0">
-        <Clock size={12} />
-        {isoToDisplay(fichada.fecha_hora)}
-      </div>
     </div>
   )
 }

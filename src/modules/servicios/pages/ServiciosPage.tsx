@@ -81,6 +81,16 @@ function ServiciosAdminPage() {
   const { data: asignacionesActivas = [] }    = useAllAsignacionesActivas()
   const { data: empleados = [] }              = useEmpleados()
 
+  // Conteo directo: no depende de que el lookup de empleados funcione
+  const asignadosPorServicio = useMemo(() => {
+    const map: Record<string, number> = {}
+    for (const asig of asignacionesActivas) {
+      map[asig.servicio] = (map[asig.servicio] ?? 0) + 1
+    }
+    return map
+  }, [asignacionesActivas])
+
+  // Nombres para mostrar (puede ser parcial si empleados aún no cargó)
   const operariosPorServicio = useMemo(() => {
     const map: Record<string, string[]> = {}
     for (const asig of asignacionesActivas) {
@@ -150,7 +160,12 @@ function ServiciosAdminPage() {
       )}
 
       {filtered.map(s => (
-        <ServicioCard key={s.id} servicio={s} operarios={operariosPorServicio[s.id]} />
+        <ServicioCard
+          key={s.id}
+          servicio={s}
+          asignados={asignadosPorServicio[s.id]}
+          operarios={operariosPorServicio[s.id]}
+        />
       ))}
 
       <Link

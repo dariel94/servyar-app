@@ -12,10 +12,8 @@ import type { TurnoAsignacion, NuevaAsignacion } from '../types'
 import { formatDateShort } from '../../../utils/format'
 
 const turnoConfig: Record<TurnoAsignacion, { label: string; style: string }> = {
-  mañana:   { label: 'Mañana',   style: 'bg-amber-50 text-amber-700 border-amber-200' },
-  tarde:    { label: 'Tarde',    style: 'bg-teal-50 text-teal-700 border-teal-200' },
-  noche:    { label: 'Noche',    style: 'bg-slate-100 text-slate-600 border-slate-200' },
-  completo: { label: 'Completo', style: 'bg-violet-50 text-violet-700 border-violet-200' },
+  part_time: { label: 'Part time · 4h', style: 'bg-amber-50 text-amber-700 border-amber-200' },
+  full_time: { label: 'Full time · 8h', style: 'bg-teal-50 text-teal-700 border-teal-200'   },
 }
 
 interface Props { servicioId: string; fechaInicio?: string }
@@ -101,11 +99,9 @@ export default function AsignacionesTab({ servicioId, fechaInicio }: Props) {
             </FormField>
 
             <FormField label="Turno *">
-              <select name="turno" required defaultValue="completo" className={inputCls}>
-                <option value="mañana">Mañana</option>
-                <option value="tarde">Tarde</option>
-                <option value="noche">Noche</option>
-                <option value="completo">Completo</option>
+              <select name="turno" required defaultValue="full_time" className={inputCls}>
+                <option value="full_time">Full time · 8h</option>
+                <option value="part_time">Part time · 4h</option>
               </select>
             </FormField>
 
@@ -163,7 +159,7 @@ export default function AsignacionesTab({ servicioId, fechaInicio }: Props) {
       {/* Cards */}
       {asignaciones.map(asig => {
         const emp    = getEmpleado(asig.empleado)
-        const turno  = turnoConfig[asig.turno] ?? turnoConfig.completo
+        const turno  = turnoConfig[asig.turno] ?? turnoConfig.full_time
         const desde  = formatDateShort(asig.fecha_desde)
         const hasta  = asig.fecha_hasta ? formatDateShort(asig.fecha_hasta) : null
         const isConf = confirmId === asig.id

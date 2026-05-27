@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Pencil, RefreshCw, Users, CalendarDays, Gift, Loader2, ShieldAlert, Phone, Mail, UserCog, LogIn, LogOut, Clock, MapPin } from 'lucide-react'
+import { ArrowLeft, Pencil, RefreshCw, Users, CalendarDays, Gift, Loader2, ShieldAlert, Phone, Mail, UserCog, Clock, MapPin } from 'lucide-react'
 import { useServicio, useUpdateServicio } from '../hooks/useServicios'
+import { useAuth } from '../../../hooks/useAuth'
 import type { EstadoServicio } from '../types'
 import { formatDate } from '../../../utils/format'
 import { formatDistancia } from '../../../utils/geo'
 import AsignacionesTab from '../../asignaciones/components/AsignacionesTab'
-import { useFichadasByServicio } from '../../asistencia/hooks/useAsistencia'
+import { useFichadasByServicioRango } from '../../asistencia/hooks/useAsistencia'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -36,6 +37,7 @@ export default function ServicioDetailPage() {
   const [confirmAccion, setConfirmAccion] = useState<EstadoServicio | null>(null)
   const { data: servicio, isLoading } = useServicio(id!)
   const cambiarEstado = useUpdateServicio(id!)
+  const { rol } = useAuth()
 
   if (isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
   if (!servicio)  return <p className="text-center text-red-500 py-16 text-sm">Servicio no encontrado</p>
@@ -48,9 +50,11 @@ export default function ServicioDetailPage() {
           <ArrowLeft size={20} />
         </Link>
         <span className="flex-1 font-semibold text-slate-800 truncate">{servicio.nombre}</span>
-        <Link to={`/servicios/${id}/editar`} className="text-teal-600 p-1 -mr-1">
-          <Pencil size={18} />
-        </Link>
+        {rol !== 'operario' && (
+          <Link to={`/servicios/${id}/editar`} className="text-teal-600 p-1 -mr-1">
+            <Pencil size={18} />
+          </Link>
+        )}
       </div>
 
       {/* Header */}
@@ -206,53 +210,55 @@ export default function ServicioDetailPage() {
               </div>
             )}
 
-            {/* Acciones de estado */}
-            <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
-              <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
-                Acciones
-              </p>
-              <div className="px-4 py-3 space-y-2">
-                {confirmAccion ? (
-                  <div className="space-y-2">
-                    <p className="text-sm text-slate-700">
-                      ¿Confirmar cambio de estado a{' '}
-                      <span className="font-semibold capitalize">{confirmAccion}</span>?
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => cambiarEstado.mutate(
-                          { estado: confirmAccion },
-                          { onSuccess: () => setConfirmAccion(null) }
-                        )}
-                        disabled={cambiarEstado.isPending}
-                        className="flex-1 flex items-center justify-center gap-2 bg-slate-800 text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-60"
-                      >
-                        {cambiarEstado.isPending && <Loader2 size={14} className="animate-spin" />}
-                        {cambiarEstado.isPending ? 'Guardando…' : 'Confirmar'}
-                      </button>
-                      <button
-                        onClick={() => setConfirmAccion(null)}
-                        className="flex-1 bg-stone-100 text-slate-600 rounded-xl py-2.5 text-sm font-medium"
-                      >
-                        Cancelar
-                      </button>
+            {/* Acciones de estado — solo admin/supervisor/gerencia */}
+            {rol !== 'operario' && (
+              <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+                <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
+                  Acciones
+                </p>
+                <div className="px-4 py-3 space-y-2">
+                  {confirmAccion ? (
+                    <div className="space-y-2">
+                      <p className="text-sm text-slate-700">
+                        ¿Confirmar cambio de estado a{' '}
+                        <span className="font-semibold capitalize">{confirmAccion}</span>?
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => cambiarEstado.mutate(
+                            { estado: confirmAccion },
+                            { onSuccess: () => setConfirmAccion(null) }
+                          )}
+                          disabled={cambiarEstado.isPending}
+                          className="flex-1 flex items-center justify-center gap-2 bg-slate-800 text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                        >
+                          {cambiarEstado.isPending && <Loader2 size={14} className="animate-spin" />}
+                          {cambiarEstado.isPending ? 'Guardando…' : 'Confirmar'}
+                        </button>
+                        <button
+                          onClick={() => setConfirmAccion(null)}
+                          className="flex-1 bg-stone-100 text-slate-600 rounded-xl py-2.5 text-sm font-medium cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="flex gap-2 flex-wrap">
-                    {(accionesPorEstado[servicio.estado] ?? []).map(accion => (
-                      <button
-                        key={accion.key}
-                        onClick={() => setConfirmAccion(accion.key)}
-                        className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium ${accion.style}`}
-                      >
-                        {accion.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                  ) : (
+                    <div className="flex gap-2 flex-wrap">
+                      {(accionesPorEstado[servicio.estado] ?? []).map(accion => (
+                        <button
+                          key={accion.key}
+                          onClick={() => setConfirmAccion(accion.key)}
+                          className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium cursor-pointer ${accion.style}`}
+                        >
+                          {accion.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
 
@@ -261,7 +267,7 @@ export default function ServicioDetailPage() {
         )}
 
         {tab === 'fichadas' && (
-          <FichadasServicioTab servicioId={id!} />
+          <FichadasServicioTab servicioId={id!} fechaInicio={servicio.fecha_inicio} />
         )}
       </div>
     </div>
@@ -270,45 +276,84 @@ export default function ServicioDetailPage() {
 
 // ── Tab Fichadas ─────────────────────────────────────────────────────────────
 
-function FichadasServicioTab({ servicioId }: { servicioId: string }) {
+function FichadasServicioTab({
+  servicioId,
+  fechaInicio,
+}: {
+  servicioId: string
+  fechaInicio?: string
+}) {
   const hoy = new Date().toISOString().slice(0, 10)
-  const { data: fichadas = [], isLoading, isFetching, refetch } = useFichadasByServicio(servicioId)
 
-  function horaStr(fechaHora: string) {
-    return new Date(fechaHora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+  // Default desde: fecha de inicio del servicio (o hace 30 días como fallback)
+  const defaultDesde = fechaInicio?.slice(0, 10) ?? (() => {
+    const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10)
+  })()
+
+  const [fechaDesde, setFechaDesde] = useState(defaultDesde)
+  const [fechaHasta, setFechaHasta] = useState(hoy)
+
+  const { data: fichadas = [], isLoading, isFetching, refetch } =
+    useFichadasByServicioRango(servicioId, fechaDesde, fechaHasta)
+
+  function horaStr(s: string) {
+    return new Date(s).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
   }
 
-  // Agrupar por empleado: última fichada determina el estado actual
-  const porEmpleado = new Map<string, { nombre: string; entradas: string[]; salidas: string[] }>()
-  for (const f of fichadas) {
-    const empId   = f.empleado
-    const nombre  = f.expand?.empleado
-      ? `${f.expand.empleado.apellido}, ${f.expand.empleado.nombre}`
-      : 'Empleado desconocido'
-    if (!porEmpleado.has(empId)) porEmpleado.set(empId, { nombre, entradas: [], salidas: [] })
-    const entry = porEmpleado.get(empId)!
-    if (f.tipo === 'entrada') entry.entradas.push(f.fecha_hora)
-    else entry.salidas.push(f.fecha_hora)
+  function formatDia(s: string) {
+    return new Date(s + 'T12:00:00').toLocaleDateString('es-AR', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    })
   }
-  const resumen = [...porEmpleado.values()]
+
+  // Agrupar por día (la clave es YYYY-MM-DD; datos vienen en orden -fecha_hora)
+  const porDia = useMemo(() => {
+    const map: Record<string, typeof fichadas> = {}
+    for (const f of fichadas) {
+      const dia = f.fecha_hora.slice(0, 10)
+      if (!map[dia]) map[dia] = []
+      map[dia].push(f)
+    }
+    // días descendentes
+    return Object.entries(map).sort(([a], [b]) => b.localeCompare(a))
+  }, [fichadas])
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
 
-      {/* Encabezado con fecha y botón refresh */}
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
-          Fichadas · {new Date(hoy + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-        </p>
+      {/* Filtro de rango */}
+      <div className="bg-white rounded-xl border border-stone-100 px-4 py-3 flex items-center gap-3">
+        <div className="flex-1 flex flex-col gap-0.5">
+          <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Desde</label>
+          <input
+            type="date"
+            value={fechaDesde}
+            max={fechaHasta}
+            onChange={e => setFechaDesde(e.target.value)}
+            className="text-sm text-slate-800 bg-transparent outline-none border-b border-stone-200 focus:border-teal-500 py-0.5"
+          />
+        </div>
+        <div className="w-px h-8 bg-stone-200 shrink-0" />
+        <div className="flex-1 flex flex-col gap-0.5">
+          <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Hasta</label>
+          <input
+            type="date"
+            value={fechaHasta}
+            min={fechaDesde}
+            onChange={e => setFechaHasta(e.target.value)}
+            className="text-sm text-slate-800 bg-transparent outline-none border-b border-stone-200 focus:border-teal-500 py-0.5"
+          />
+        </div>
         <button
           onClick={() => refetch()}
-          className="flex items-center gap-1 text-xs text-teal-600 font-medium py-1 px-2 rounded-lg active:bg-stone-100"
+          className="p-2 rounded-lg text-teal-600 active:bg-stone-100 shrink-0"
+          title="Actualizar"
         >
-          <RefreshCw size={13} className={isFetching ? 'animate-spin' : ''} />
-          Actualizar
+          <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
         </button>
       </div>
 
+      {/* Cargando */}
       {isLoading && (
         <div className="flex justify-center py-12">
           <Loader2 size={22} className="animate-spin text-teal-500" />
@@ -319,58 +364,18 @@ function FichadasServicioTab({ servicioId }: { servicioId: string }) {
       {!isLoading && fichadas.length === 0 && (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
           <Clock size={28} className="text-slate-200" />
-          <p className="text-sm text-slate-400">Sin fichadas para hoy</p>
+          <p className="text-sm text-slate-400">Sin fichadas en el período seleccionado</p>
         </div>
       )}
 
-      {/* Resumen por empleado */}
-      {resumen.length > 0 && (
-        <div className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
-          {resumen.map(({ nombre, entradas, salidas }) => {
-            const enServicio = entradas.length > salidas.length
-            return (
-              <div key={nombre} className="flex items-center gap-3 px-4 py-3">
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-                  enServicio ? 'bg-emerald-50' : 'bg-slate-100'
-                }`}>
-                  {enServicio
-                    ? <LogIn  size={16} className="text-emerald-600" />
-                    : <LogOut size={16} className="text-slate-500"   />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-800 truncate">{nombre}</p>
-                  <p className={`text-xs mt-0.5 ${enServicio ? 'text-emerald-600' : 'text-slate-400'}`}>
-                    {enServicio ? 'En servicio' : 'Turno finalizado'}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  {entradas[0] && (
-                    <p className="flex items-center justify-end gap-1 text-xs text-slate-500">
-                      <LogIn size={11} className="text-emerald-500" />
-                      {horaStr(entradas[0])}
-                    </p>
-                  )}
-                  {salidas[salidas.length - 1] && (
-                    <p className="flex items-center justify-end gap-1 text-xs text-slate-400">
-                      <LogOut size={11} />
-                      {horaStr(salidas[salidas.length - 1])}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {/* Lista cronológica detallada */}
-      {fichadas.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
-            Registro cronológico ({fichadas.length})
+      {/* Lista agrupada por día */}
+      {porDia.map(([dia, items]) => (
+        <div key={dia}>
+          <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-2 capitalize">
+            {formatDia(dia)}
           </p>
           <div className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
-            {fichadas.map(f => {
+            {items.map(f => {
               const emp = f.expand?.empleado
               return (
                 <div key={f.id} className="flex items-center gap-3 px-4 py-2.5">
@@ -378,13 +383,14 @@ function FichadasServicioTab({ servicioId }: { servicioId: string }) {
                     f.tipo === 'entrada' ? 'bg-emerald-500' : 'bg-slate-400'
                   }`} />
                   <div className="flex-1 min-w-0">
-                    <span className="text-sm text-slate-800">
+                    <p className="text-sm text-slate-800 truncate">
                       {emp ? `${emp.apellido}, ${emp.nombre}` : 'Empleado desconocido'}
-                    </span>
+                    </p>
                     {f.distancia_metros > 0 && (
-                      <span className="ml-2 text-xs text-slate-400">
-                        <MapPin size={10} className="inline -mt-0.5" /> {formatDistancia(f.distancia_metros)}
-                      </span>
+                      <p className="flex items-center gap-1 text-xs text-slate-400 mt-0.5">
+                        <MapPin size={10} />
+                        {formatDistancia(f.distancia_metros)} del punto
+                      </p>
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -395,13 +401,22 @@ function FichadasServicioTab({ servicioId }: { servicioId: string }) {
                     }`}>
                       {f.tipo === 'entrada' ? 'Entrada' : 'Salida'}
                     </span>
-                    <span className="text-xs text-slate-400 w-10 text-right">{horaStr(f.fecha_hora)}</span>
+                    <span className="text-xs text-slate-400 w-11 text-right tabular-nums">
+                      {horaStr(f.fecha_hora)}
+                    </span>
                   </div>
                 </div>
               )
             })}
           </div>
         </div>
+      ))}
+
+      {/* Total */}
+      {fichadas.length > 0 && (
+        <p className="text-xs text-slate-400 text-center pb-2">
+          {fichadas.length} fichada{fichadas.length !== 1 ? 's' : ''} en el período
+        </p>
       )}
     </div>
   )

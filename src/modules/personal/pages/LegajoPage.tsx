@@ -5,14 +5,16 @@ import { useEmpleado, useUpdateEmpleado, useLinkUsuario } from '../hooks/useEmpl
 import { useDocumentos } from '../hooks/useLegajo'
 import { getFotoUrl } from '../api'
 import DocumentosList from '../components/DocumentosList'
-import LicenciasTab from '../../licencias/components/LicenciasTab'
-import UniformesTab from '../../deposito/uniformes/components/UniformesTab'
+import LicenciasTab         from '../../licencias/components/LicenciasTab'
+import UniformesTab         from '../../deposito/uniformes/components/UniformesTab'
+import AsistenciaEmpleadoTab  from '../../asistencia/components/AsistenciaEmpleadoTab'
+import LiquidacionTab         from '../../liquidaciones/components/LiquidacionTab'
 import { formatDate } from '../../../utils/format'
 import { useUsuarios } from '../../usuarios/hooks/useUsuarios'
 import { useAuth } from '../../../hooks/useAuth'
 import { ROL_LABELS, type Usuario } from '../../usuarios/types'
 
-type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'uniformes'
+type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'liquidacion' | 'uniformes' | 'asistencia'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -96,11 +98,13 @@ export default function LegajoPage() {
       {/* Tabs */}
       <div className="flex bg-white border-b border-stone-200 overflow-x-auto">
         {([
-          ['info',       'Información'],
-          ['notas',      'Notas'],
-          ['documentos', 'Documentos'],
-          ['licencias',  'Licencias'],
-          ['uniformes',  'Uniformes'],
+          ['asistencia',  'Asistencia'],
+          ['documentos',  'Documentos'],
+          ['info',        'Información'],
+          ['licencias',   'Licencias'],
+          ['liquidacion', 'Liquidación'],
+          ['notas',       'Notas'],
+          ['uniformes',   'Uniformes'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
@@ -229,6 +233,16 @@ export default function LegajoPage() {
         {/* ── Uniformes ── */}
         {tab === 'uniformes' && (
           <UniformesTab empleadoId={id!} />
+        )}
+
+        {/* ── Asistencia ── */}
+        {tab === 'asistencia' && (
+          <AsistenciaEmpleadoTab empleadoId={id!} />
+        )}
+
+        {/* ── Liquidación ── */}
+        {tab === 'liquidacion' && (
+          <LiquidacionTab empleadoId={id!} />
         )}
       </div>
     </div>
