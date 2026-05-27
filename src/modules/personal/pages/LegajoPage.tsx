@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Pencil, Loader2, UserCheck, UserX, UserPlus } from 'lucide-react'
-import { useEmpleado, useUpdateEmpleado, useLinkUsuario } from '../hooks/useEmpleados'
+import { useEmpleado, useUpdateEmpleado, useLinkUsuario, useEmpleados } from '../hooks/useEmpleados'
 import { useDocumentos } from '../hooks/useLegajo'
 import { getFotoUrl } from '../api'
 import DocumentosList from '../components/DocumentosList'
@@ -44,6 +44,7 @@ export default function LegajoPage() {
   const saveLegajo                    = useUpdateEmpleado(id!)
   const linkUsuario                   = useLinkUsuario(id!)
   const { data: usuarios }            = useUsuarios()
+  const { data: todosEmpleados = [] } = useEmpleados()
 
   function handleSaveNotas(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -160,7 +161,10 @@ export default function LegajoPage() {
                 <CuentaSection
                   empleadoId={id!}
                   usuarioId={empleado.usuario}
-                  usuarios={usuarios ?? []}
+                  usuarios={(usuarios ?? []).filter(u =>
+                    u.id === empleado.usuario ||
+                    !todosEmpleados.some(e => e.id !== id && e.usuario === u.id)
+                  )}
                   linkingUsuario={linkingUsuario}
                   setLinkingUsuario={setLinkingUsuario}
                   selectedUsuario={selectedUsuario}

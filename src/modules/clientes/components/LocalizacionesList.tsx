@@ -1,9 +1,9 @@
-import { useState, useCallback } from 'react'
-import { MapPin, Trash2, Plus, Loader2, ToggleLeft, ToggleRight, Pencil } from 'lucide-react'
-import type { Localizacion } from '../types'
-import { useCreateLocalizacion, useDeleteLocalizacion, useUpdateLocalizacion, useLocalizaciones } from '../hooks/useLocalizaciones'
-import AddressAutocomplete, { type AddressResult } from '../../../components/ui/AddressAutocomplete'
+import { Loader2, MapPin, Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import MiniMap from '../../../components/MiniMap'
+import AddressAutocomplete, { type AddressResult } from '../../../components/ui/AddressAutocomplete'
+import { useCreateLocalizacion, useDeleteLocalizacion, useLocalizaciones, useUpdateLocalizacion } from '../hooks/useLocalizaciones'
+import type { Localizacion } from '../types'
 
 const isActiva = (loc: Localizacion) => loc.activa === true || (loc.activa as unknown) === 'true'
 
@@ -100,9 +100,96 @@ export default function LocalizacionesList({ clienteId }: { clienteId: string })
 
   return (
     <div className="space-y-3">
-      {isLoading && <p className="text-center text-slate-400 py-8 text-sm">Cargando…</p>}
+      {/* Header con contador + botón siempre visible */}
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+          {isLoading ? 'Cargando…' : `${localizaciones.length} localizacion${localizaciones.length !== 1 ? 'es' : ''}`}
+        </p>
+        {!showForm && !editState && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-1.5 bg-teal-600 text-white text-sm font-semibold px-4 py-2 rounded-full cursor-pointer active:bg-teal-700 transition-colors shadow-sm"
+          >
+            <Plus size={15} />
+            Agregar
+          </button>
+        )}
+        {(showForm || editState) && (
+          <button
+            onClick={() => { setShowForm(false); setEditState(null) }}
+            className="text-slate-400 font-medium cursor-pointer active:text-slate-600 transition-colors"
+          >
+            Cancelar
+          </button>
+        )}
+      </div>
+
+      {/* Formulario de nueva localización — al tope cuando está abierto */}
+      {showForm && (
+        <form onSubmit={handleCreate} className="bg-white rounded-xl border border-teal-200 overflow-hidden">
+          <p className="px-4 py-2.5 text-xs font-semibold text-teal-600 uppercase tracking-wide bg-teal-50 border-b border-teal-100">
+            Nueva localización
+          </p>
+          <div className="p-4 space-y-3">
+            <div>
+              <label className={labelClass}>Nombre *</label>
+              <input name="nombre" required placeholder="Ej: Sucursal Centro" className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Dirección</label>
+              <AddressAutocomplete
+                key="new"
+                onSelect={handleNewAddress}
+                placeholder="Escribí la dirección para buscar…"
+              />
+              {newLat && newLng && (
+                <p className="text-xs text-teal-600 font-medium mt-1.5 flex items-center gap-1">
+                  <MapPin size={11} />
+                  Coordenadas: {newLat}, {newLng}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className={labelClass}>Referencia</label>
+              <input name="referencia" placeholder="Ej: Piso 3, timbre B" className={inputClass} />
+            </div>
+            {!newLat && !newLng && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Latitud (opcional)</label>
+                  <input placeholder="-34.603700" inputMode="decimal" value={newLat} onChange={e => setNewLat(e.target.value)} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Longitud (opcional)</label>
+                  <input placeholder="-58.381600" inputMode="decimal" value={newLng} onChange={e => setNewLng(e.target.value)} className={inputClass} />
+                </div>
+              </div>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button type="submit" disabled={create.isPending}
+                className="flex-1 flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-60"
+              >
+                {create.isPending && <Loader2 size={14} className="animate-spin" />}
+                {create.isPending ? 'Guardando…' : 'Guardar'}
+              </button>
+              <button type="button" onClick={resetNew}
+                className="flex-1 bg-stone-100 text-slate-600 rounded-xl py-2.5 text-sm font-medium"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
       {!isLoading && localizaciones.length === 0 && !showForm && (
-        <p className="text-center text-slate-400 py-8 text-sm">Sin localizaciones cargadas</p>
+        <button
+          onClick={() => setShowForm(true)}
+          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-stone-200 rounded-xl py-8 text-sm font-medium text-slate-400 active:bg-stone-50 transition-colors"
+        >
+          <Plus size={17} />
+          Agregar la primera localización
+        </button>
       )}
 
       {localizaciones.map(loc => {
@@ -244,72 +331,6 @@ export default function LocalizacionesList({ clienteId }: { clienteId: string })
         )
       })}
 
-      {/* Formulario de nueva localización */}
-      {showForm && (
-        <form onSubmit={handleCreate} className="bg-white rounded-xl border border-stone-200 overflow-hidden">
-          <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
-            Nueva localización
-          </p>
-          <div className="p-4 space-y-3">
-            <div>
-              <label className={labelClass}>Nombre *</label>
-              <input name="nombre" required placeholder="Ej: Sucursal Centro" className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass}>Dirección</label>
-              <AddressAutocomplete
-                key="new"
-                onSelect={handleNewAddress}
-                placeholder="Escribí la dirección para buscar…"
-              />
-              {newLat && newLng && (
-                <p className="text-xs text-teal-600 font-medium mt-1.5 flex items-center gap-1">
-                  <MapPin size={11} />
-                  Coordenadas: {newLat}, {newLng}
-                </p>
-              )}
-            </div>
-            <div>
-              <label className={labelClass}>Referencia</label>
-              <input name="referencia" placeholder="Ej: Piso 3, timbre B" className={inputClass} />
-            </div>
-            {!newLat && !newLng && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={labelClass}>Latitud (opcional)</label>
-                  <input placeholder="-34.603700" inputMode="decimal" value={newLat} onChange={e => setNewLat(e.target.value)} className={inputClass} />
-                </div>
-                <div>
-                  <label className={labelClass}>Longitud (opcional)</label>
-                  <input placeholder="-58.381600" inputMode="decimal" value={newLng} onChange={e => setNewLng(e.target.value)} className={inputClass} />
-                </div>
-              </div>
-            )}
-            <div className="flex gap-2 pt-1">
-              <button type="submit" disabled={create.isPending}
-                className="flex-1 flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-60"
-              >
-                {create.isPending && <Loader2 size={14} className="animate-spin" />}
-                {create.isPending ? 'Guardando…' : 'Guardar'}
-              </button>
-              <button type="button" onClick={resetNew}
-                className="flex-1 bg-stone-100 text-slate-600 rounded-xl py-2.5 text-sm font-medium"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {!showForm && !editState && (
-        <button onClick={() => setShowForm(true)}
-          className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-stone-200 rounded-xl py-4 text-sm font-medium text-slate-500 hover:border-teal-300 hover:text-teal-600 active:bg-teal-50 transition-colors"
-        >
-          <Plus size={17} />
-          Agregar localización
-        </button>
-      )}
     </div>
   )
 }

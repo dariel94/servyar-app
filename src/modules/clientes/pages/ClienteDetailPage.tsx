@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Pencil, Building2, Plus } from 'lucide-react'
 import { useCliente } from '../hooks/useClientes'
 import LocalizacionesList from '../components/LocalizacionesList'
+import MiniMap from '../../../components/MiniMap'
 import ServicioCard from '../../servicios/components/ServicioCard'
 import { useServiciosByCliente } from '../../servicios/hooks/useServicios'
 import { useAllAsignacionesActivas } from '../../asignaciones/hooks/useAsignaciones'
@@ -98,15 +99,22 @@ export default function ClienteDetailPage() {
               <InfoCard label="Cond. de pago"      value={cliente.condicion_pago} />
             </div>
 
-            {/* Domicilio */}
-            {(cliente.domicilio || cliente.localidad) && (
-              <div className="bg-white rounded-xl border border-stone-100 px-4 py-3">
-                <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Domicilio</p>
-                {cliente.domicilio  && <p className="text-sm text-slate-800">{cliente.domicilio}</p>}
-                {cliente.localidad  && (
-                  <p className="text-sm text-slate-600">
-                    {cliente.localidad}{cliente.codigo_postal ? ` (${cliente.codigo_postal})` : ''}
-                  </p>
+            {/* Domicilio + mapa */}
+            {(cliente.domicilio || cliente.localidad || cliente.lat) && (
+              <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+                <div className="px-4 py-3">
+                  <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Domicilio</p>
+                  {cliente.domicilio && <p className="text-sm text-slate-800">{cliente.domicilio}</p>}
+                  {cliente.localidad && (
+                    <p className="text-sm text-slate-600 mt-0.5">
+                      {cliente.localidad}{cliente.codigo_postal ? ` (${cliente.codigo_postal})` : ''}
+                    </p>
+                  )}
+                </div>
+                {cliente.lat && cliente.lng && (
+                  <div className="px-4 pb-3">
+                    <MiniMap lat={cliente.lat} lng={cliente.lng} />
+                  </div>
                 )}
               </div>
             )}

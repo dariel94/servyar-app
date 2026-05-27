@@ -3,7 +3,8 @@ import {
   Users, Building2, Briefcase, Warehouse,
   CalendarCheck, ShoppingBag, MapPin,
   LogIn, LogOut, AlertCircle,
-  ClipboardCheck, ShieldCheck,
+  ClipboardCheck, ShieldCheck, Bell,
+  CheckCircle2, XCircle, PackageCheck,
 } from 'lucide-react'
 import { useAuth, type RolUsuario } from '../hooks/useAuth'
 import { useEmpleados } from '../modules/personal/hooks/useEmpleados'
@@ -14,6 +15,7 @@ import { useMaquinas } from '../modules/deposito/maquinas/hooks/useMaquinas'
 import { useAsignacionesFichaje } from '../modules/asignaciones/hooks/useAsignaciones'
 import { useUltimaFichada, useAsistencias } from '../modules/asistencia/hooks/useAsistencia'
 import { useUsuarios } from '../modules/usuarios/hooks/useUsuarios'
+import { usePedidos, usePedidosPropios } from '../modules/deposito/materiales/hooks/useMateriales'
 
 const rolLabel: Record<RolUsuario, string> = {
   admin:      'Administrador',
@@ -38,9 +40,15 @@ function firstName(user: Record<string, unknown> | null) {
 
 // ── Vista para operario ──────────────────────────────────────────────────────
 function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol: RolUsuario }) {
-  const { data: empleado }                                             = useEmpleadoByUsuario((user?.id as string | undefined) ?? '')
+  const userId = (user as Record<string, unknown>)?.['id'] as string ?? ''
+  const { data: empleado }                                             = useEmpleadoByUsuario(userId)
   const { data: asignaciones = [], isLoading: loadingAsig }           = useAsignacionesFichaje(empleado?.id ?? '')
   const { data: ultimaFichada }                                        = useUltimaFichada(empleado?.id ?? '')
+  const { data: misPedidos   = [] }                                    = usePedidosPropios(userId)
+  const { data: servicios    = [] }                                    = useServicios()
+  const { data: clientes     = [] }                                    = useClientes()
+
+  const pedidosNotif = misPedidos.filter(p => p.estado === 'aprobado' || p.estado === 'rechazado' || p.estado === 'entregado')
 
   const hoy = new Date().toISOString().slice(0, 10)
 
@@ -150,6 +158,77 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
         </div>
       )}
 
+      {/* Notificaciones de pedidos */}
+      {pedidosNotif.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Novedades de pedidos</p>
+          {pedidosNotif.map(p => {
+            const isAprobado  = p.estado === 'aprobado'
+            const isRechazado = p.estado === 'rechazado'
+            const isEntregado = p.estado === 'entregado'
+            const svc         = servicios.find(s => s.id === p.servicio)
+            const cli         = clientes.find(c => c.id === svc?.cliente)
+            const nombreCli   = cli?.nombre_fantasia || cli?.razon_social || ''
+            const ubicacion   = svc?.nombre_localizacion || ''
+            return (
+              <Link
+                key={p.id}
+                to="/pedidos"
+                className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 border active:opacity-80 transition-opacity ${
+                  isAprobado  ? 'bg-emerald-50 border-emerald-200' :
+                  isRechazado ? 'bg-red-50 border-red-200' :
+                                'bg-teal-50 border-teal-200'
+                }`}
+              >
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                  isAprobado  ? 'bg-emerald-100' :
+                  isRechazado ? 'bg-red-100' :
+                                'bg-teal-100'
+                }`}>
+                  {isAprobado  && <CheckCircle2 size={17} className="text-emerald-600" />}
+                  {isRechazado && <XCircle      size={17} className="text-red-500"     />}
+                  {isEntregado && <PackageCheck size={17} className="text-teal-600"    />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-sm font-semibold ${
+                    isAprobado  ? 'text-emerald-800' :
+                    isRechazado ? 'text-red-700' :
+                                  'text-teal-800'
+                  }`}>
+                    {isAprobado  ? 'Pedido aprobado'  :
+                     isRechazado ? 'Pedido rechazado' :
+                                   'Pedido entregado'}
+                    <span className="font-normal ml-1 opacity-70">
+                      #{p.id.slice(-6).toUpperCase()}
+                    </span>
+                  </p>
+                  {nombreCli && (
+                    <p className={`text-xs mt-0.5 font-medium truncate ${
+                      isAprobado  ? 'text-emerald-700' :
+                      isRechazado ? 'text-red-600' :
+                                    'text-teal-700'
+                    }`}>
+                      {nombreCli}
+                    </p>
+                  )}
+                  {(p.servicio_nombre || ubicacion) && (
+                    <p className={`text-xs mt-0.5 truncate ${
+                      isAprobado  ? 'text-emerald-600' :
+                      isRechazado ? 'text-red-500' :
+                                    'text-teal-600'
+                    }`}>
+                      {p.servicio_nombre}
+                      {p.servicio_nombre && ubicacion ? ' · ' : ''}
+                      {ubicacion}
+                    </p>
+                  )}
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+
       {/* Accesos rápidos */}
       <div>
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Accesos rápidos</p>
@@ -183,7 +262,9 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
   const { data: maquinas    = [] } = useMaquinas()
   const { data: asistencias = [] } = useAsistencias()
   const { data: usuarios    = [] } = useUsuarios()
+  const { data: pedidos     = [] } = usePedidos()
 
+  const pedidosPendientes = pedidos.filter(p => p.estado === 'pendiente').length
   const empleadosActivos = empleados.filter(e => e.estado === 'activo').length
   const serviciosActivos = servicios.filter(s => s.estado === 'activo').length
   const maquinasOp       = maquinas.filter(m => m.estado === 'operativa').length
@@ -216,6 +297,29 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
           {rolLabel[rol]}
         </span>
       </div>
+
+      {/* Alerta pedidos pendientes — solo gerencia y admin */}
+      {(rol === 'gerencia' || rol === 'admin') && pedidosPendientes > 0 && (
+        <Link
+          to="/deposito/pedidos"
+          className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3.5 active:bg-amber-100 transition-colors"
+        >
+          <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+            <Bell size={17} className="text-amber-600" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-amber-800">
+              {pedidosPendientes === 1
+                ? '1 pedido pendiente de aprobación'
+                : `${pedidosPendientes} pedidos pendientes de aprobación`}
+            </p>
+            <p className="text-xs text-amber-600 mt-0.5">Tocar para revisar</p>
+          </div>
+          <span className="text-xs font-bold text-white bg-amber-500 rounded-full w-6 h-6 flex items-center justify-center shrink-0">
+            {pedidosPendientes}
+          </span>
+        </Link>
+      )}
 
       <div>
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Módulos</p>

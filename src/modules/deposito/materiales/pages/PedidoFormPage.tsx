@@ -1,10 +1,10 @@
-import { useState }                         from 'react'
-import { useNavigate, Link, useLocation }   from 'react-router-dom'
 import { ArrowLeft, Loader2, Plus, X, Zap } from 'lucide-react'
-import { useCreatePedido, useMateriales }   from '../hooks/useMateriales'
-import { useAuth }                          from '../../../../hooks/useAuth'
-import { useServicios }                     from '../../../servicios/hooks/useServicios'
-import type { PedidoItem }                  from '../types'
+import { useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../../hooks/useAuth'
+import { useServicios } from '../../../servicios/hooks/useServicios'
+import { useCreatePedido, useMateriales } from '../hooks/useMateriales'
+import type { PedidoItem } from '../types'
 
 export default function PedidoFormPage() {
   const navigate  = useNavigate()
@@ -19,16 +19,21 @@ export default function PedidoFormPage() {
   const successTo = (p: { id: string }) =>
     isOperarioRoute ? '/pedidos' : `/deposito/pedidos/${p.id}`
 
+  const formRef = useRef<HTMLFormElement>(null)
+
   const [items,    setItems]    = useState<PedidoItem[]>([])
   const [servicio, setServicio] = useState('')
 
-  const serviciosActivos = servicios.filter(s => s.estado === 'activo')
+  const serviciosActivos = servicios
+    .filter(s => s.estado === 'activo')
+    .sort((a, b) => a.nombre.localeCompare(b.nombre))
+
+  const habitualesDisponibles = materiales.filter(m => (m.pedido_habitual ?? 0) > 0).length
 
   function addItem() {
     setItems(prev => [...prev, { material_id: '', nombre: '', unidad: '', cantidad: 1 }])
   }
 
-  /** Carga todos los materiales con pedido_habitual > 0 como ítems del pedido */
   function autoCargar() {
     const habituales = materiales
       .filter(m => (m.pedido_habitual ?? 0) > 0)
@@ -62,20 +67,19 @@ export default function PedidoFormPage() {
     setItems(items.filter((_, idx) => idx !== i))
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>, enviar: boolean) {
-    e.preventDefault()
-    const fd = new FormData(e.currentTarget)
+  function submit(enviar: boolean) {
+    const fd = formRef.current ? new FormData(formRef.current) : new FormData()
     const solicitante = (user as Record<string, unknown>)
     const nombre = (solicitante['name'] as string | undefined)
       ?? (solicitante['email'] as string | undefined)
       ?? 'Desconocido'
 
-    const servSeleccionado = serviciosActivos.find(s => s.id === servicio)
+    const servSeleccionado = servicios.find(s => s.id === servicio)
 
     create.mutate({
-      estado:             enviar ? 'pendiente' : (rol === 'operario' ? 'pendiente' : 'borrador'),
+      estado:             enviar ? 'pendiente' : 'borrador',
       items:              items.filter(it => it.material_id),
-      observaciones:      fd.get('observaciones') as string,
+      observaciones:      (fd.get('observaciones') as string) || '',
       solicitante_nombre: nombre,
       solicitante_id:     (user as Record<string, unknown>)?.['id'] as string ?? '',
       fecha_pedido:       new Date().toISOString().slice(0, 10),
@@ -84,10 +88,11 @@ export default function PedidoFormPage() {
     }, { onSuccess: p => navigate(successTo(p)) })
   }
 
-  const habitualesDisponibles = materiales.filter(m => (m.pedido_habitual ?? 0) > 0).length
+  const itemsValidos = items.filter(it => it.material_id).length
 
   return (
     <div>
+      {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to={backTo} className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
@@ -95,28 +100,32 @@ export default function PedidoFormPage() {
         <span className="flex-1 font-semibold text-slate-800">Nuevo pedido</span>
       </div>
 
-      <form onSubmit={e => handleSubmit(e, false)} className="px-4 py-4 space-y-4">
+      <form ref={formRef} onSubmit={e => { e.preventDefault(); submit(false) }} className="px-4 py-4 space-y-4">
 
-        {/* Servicio (opcional) */}
+        {/* ── Servicio ── */}
         <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
           <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
-            Servicio (opcional)
+            Servicio <span className="normal-case font-normal text-slate-400">(opcional)</span>
           </p>
           <div className="px-4 py-3">
-            <select
-              value={servicio}
-              onChange={e => setServicio(e.target.value)}
-              className={IC}
-            >
-              <option value="">— Sin especificar —</option>
-              {serviciosActivos.map(s => (
-                <option key={s.id} value={s.id}>{s.nombre}</option>
-              ))}
-            </select>
+            {serviciosActivos.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-2">Sin servicios activos</p>
+            ) : (
+              <select
+                value={servicio}
+                onChange={e => setServicio(e.target.value)}
+                className={`${IC} cursor-pointer`}
+              >
+                <option value="">— Sin especificar —</option>
+                {serviciosActivos.map(s => (
+                  <option key={s.id} value={s.id}>{s.nombre}</option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
-        {/* Ítems */}
+        {/* ── Materiales ── */}
         <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 bg-stone-50 border-b border-stone-100">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
@@ -124,29 +133,46 @@ export default function PedidoFormPage() {
             </p>
             <div className="flex items-center gap-2">
               {habitualesDisponibles > 0 && items.length === 0 && (
-                <button type="button" onClick={autoCargar}
-                  className="flex items-center gap-1 text-violet-600 text-xs font-semibold">
-                  <Zap size={12} /> Cargar habituales
+                <button
+                  type="button"
+                  onClick={autoCargar}
+                  className="flex items-center gap-1.5 bg-violet-600 text-white text-xs font-semibold px-3 py-1.5 rounded-full cursor-pointer active:bg-violet-700 transition-colors"
+                >
+                  <Zap size={12} />
+                  Cargar habituales
                 </button>
               )}
-              <button type="button" onClick={addItem}
-                className="flex items-center gap-1 text-teal-600 text-xs font-semibold">
-                <Plus size={13} /> Agregar
+              <button
+                type="button"
+                onClick={addItem}
+                className="flex items-center gap-1.5 bg-teal-600 text-white text-xs font-semibold px-3 py-1.5 rounded-full cursor-pointer active:bg-teal-700 transition-colors"
+              >
+                <Plus size={13} />
+                Agregar
               </button>
             </div>
           </div>
 
           {items.length === 0 ? (
-            <div className="px-4 py-6 text-center space-y-2">
-              <p className="text-sm text-slate-400">Sin ítems</p>
-              <div className="flex justify-center gap-3">
-                <button type="button" onClick={addItem} className="text-teal-600 text-sm font-medium">
+            <div className="px-4 py-8 flex flex-col items-center gap-3">
+              <p className="text-sm text-slate-400">Sin materiales agregados</p>
+              <div className="flex gap-2 flex-wrap justify-center">
+                <button
+                  type="button"
+                  onClick={addItem}
+                  className="flex items-center gap-1.5 border border-teal-300 text-teal-700 bg-teal-50 text-sm font-medium px-4 py-2 rounded-full cursor-pointer active:bg-teal-100 transition-colors"
+                >
+                  <Plus size={15} />
                   Agregar material
                 </button>
                 {habitualesDisponibles > 0 && (
-                  <button type="button" onClick={autoCargar}
-                    className="flex items-center gap-1 text-violet-600 text-sm font-medium">
-                    <Zap size={14} /> Cargar habituales ({habitualesDisponibles})
+                  <button
+                    type="button"
+                    onClick={autoCargar}
+                    className="flex items-center gap-1.5 border border-violet-300 text-violet-700 bg-violet-50 text-sm font-medium px-4 py-2 rounded-full cursor-pointer active:bg-violet-100 transition-colors"
+                  >
+                    <Zap size={15} />
+                    Cargar habituales ({habitualesDisponibles})
                   </button>
                 )}
               </div>
@@ -157,14 +183,18 @@ export default function PedidoFormPage() {
                 <div key={i} className="px-4 py-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-semibold text-slate-500">Ítem {i + 1}</p>
-                    <button type="button" onClick={() => removeItem(i)} className="text-red-400">
+                    <button
+                      type="button"
+                      onClick={() => removeItem(i)}
+                      className="text-red-400 p-1 cursor-pointer active:text-red-600"
+                    >
                       <X size={14} />
                     </button>
                   </div>
                   <select
                     value={item.material_id}
                     onChange={e => updateItem(i, 'material_id', e.target.value)}
-                    className={IC}
+                    className={`${IC} cursor-pointer`}
                   >
                     <option value="">Seleccionar material…</option>
                     {materiales.map(m => (
@@ -178,7 +208,9 @@ export default function PedidoFormPage() {
                       onChange={e => updateItem(i, 'cantidad', Number(e.target.value))}
                       className={`${IC} w-28`}
                     />
-                    <span className="text-sm text-slate-500">{item.unidad}</span>
+                    {item.unidad && (
+                      <span className="text-sm text-slate-500 font-medium">{item.unidad}</span>
+                    )}
                   </div>
                 </div>
               ))}
@@ -186,36 +218,49 @@ export default function PedidoFormPage() {
           )}
         </div>
 
-        {/* Observaciones */}
+        {/* ── Observaciones ── */}
         <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
           <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
             Observaciones
           </p>
           <div className="px-4 py-3">
-            <textarea name="observaciones" rows={3} placeholder="Motivo del pedido, urgencia…"
-              className={`${IC} resize-none`} />
+            <textarea
+              name="observaciones"
+              rows={3}
+              placeholder="Motivo del pedido, urgencia…"
+              className={`${IC} resize-none`}
+            />
           </div>
         </div>
 
         {create.error && (
-          <p className="text-xs text-red-600 font-medium text-center">No se pudo guardar.</p>
+          <p className="text-xs text-red-600 font-medium text-center bg-red-50 border border-red-200 rounded-xl py-3">
+            No se pudo guardar el pedido. Intentá de nuevo.
+          </p>
         )}
 
-        <div className="flex gap-3">
+        {/* ── Acciones ── */}
+        <div className="flex gap-3 pb-2">
           {rol !== 'operario' && (
-            <button type="submit" disabled={create.isPending}
-              className="flex-1 border border-stone-200 bg-white text-slate-600 rounded-xl py-3 text-sm font-semibold disabled:opacity-60">
+            <button
+              type="submit"
+              disabled={create.isPending}
+              className="flex-1 border border-stone-200 bg-white text-slate-600 rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-60 active:bg-stone-50 transition-colors"
+            >
               Guardar borrador
             </button>
           )}
-          <button type="button"
-            disabled={create.isPending || items.filter(it => it.material_id).length === 0}
-            onClick={e => handleSubmit(e as unknown as React.FormEvent<HTMLFormElement>, true)}
-            className="flex-1 flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 text-sm font-semibold disabled:opacity-60 active:bg-teal-700 transition-colors">
+          <button
+            type="button"
+            disabled={create.isPending || itemsValidos === 0}
+            onClick={() => submit(true)}
+            className="flex-1 flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-60 active:bg-teal-700 transition-colors"
+          >
             {create.isPending && <Loader2 size={14} className="animate-spin" />}
             Enviar a gerencia
           </button>
         </div>
+
       </form>
     </div>
   )

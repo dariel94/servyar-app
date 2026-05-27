@@ -1,6 +1,8 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Loader2, CheckCircle2, XCircle, PackageCheck, Trash2 } from 'lucide-react'
+import { ArrowLeft, Loader2, CheckCircle2, XCircle, PackageCheck, Trash2, Building2, MapPin, Briefcase } from 'lucide-react'
 import { usePedido, useUpdatePedido, useDeletePedido } from '../hooks/useMateriales'
+import { useServicio } from '../../../servicios/hooks/useServicios'
+import { useCliente } from '../../../clientes/hooks/useClientes'
 import { useAuth } from '../../../../hooks/useAuth'
 import type { EstadoPedido } from '../types'
 import { useState } from 'react'
@@ -21,12 +23,17 @@ export default function PedidoDetailPage() {
   const update = useUpdatePedido()
   const remove = useDeletePedido()
 
+  const { data: servicio } = useServicio(pedido?.servicio ?? '')
+  const { data: cliente  } = useCliente(servicio?.cliente ?? '')
+
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   if (isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
   if (!pedido)   return <p className="text-center text-red-500 py-16 text-sm">Pedido no encontrado</p>
 
   const est = estadoConfig[pedido.estado]
+  const nombreCliente = cliente?.nombre_fantasia || cliente?.razon_social || servicio?.nombre_cliente || ''
+  const ubicacion     = servicio?.nombre_localizacion || ''
 
   function cambiar(nuevoEstado: EstadoPedido) {
     update.mutate({ id: id!, data: { estado: nuevoEstado } })
@@ -52,11 +59,36 @@ export default function PedidoDetailPage() {
           )}
         </div>
 
-        {/* Servicio */}
-        {pedido.servicio_nombre && (
-          <div className="bg-stone-50 rounded-xl border border-stone-100 px-4 py-3 flex items-center gap-2">
-            <span className="text-xs text-slate-400">Servicio:</span>
-            <span className="text-xs font-medium text-teal-700">{pedido.servicio_nombre}</span>
+        {/* Cliente / Servicio / Ubicación */}
+        {(nombreCliente || pedido.servicio_nombre || ubicacion) && (
+          <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+            {nombreCliente && (
+              <div className="flex items-center gap-3 px-4 py-3 border-b border-stone-100">
+                <Building2 size={15} className="text-slate-400 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Cliente</p>
+                  <p className="text-sm font-semibold text-slate-800">{nombreCliente}</p>
+                </div>
+              </div>
+            )}
+            {pedido.servicio_nombre && (
+              <div className="flex items-center gap-3 px-4 py-3 border-b border-stone-100">
+                <Briefcase size={15} className="text-slate-400 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Servicio</p>
+                  <p className="text-sm font-semibold text-slate-800">{pedido.servicio_nombre}</p>
+                </div>
+              </div>
+            )}
+            {ubicacion && (
+              <div className="flex items-center gap-3 px-4 py-3">
+                <MapPin size={15} className="text-slate-400 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Ubicación</p>
+                  <p className="text-sm font-semibold text-slate-800">{ubicacion}</p>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

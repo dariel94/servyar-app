@@ -18,6 +18,8 @@ export interface Cliente extends RecordModel {
   domicilio:       string
   localidad:       string
   codigo_postal:   string
+  lat:             string
+  lng:             string
   // Contrato
   fecha_inicio:    string
   ultima_venta:    string

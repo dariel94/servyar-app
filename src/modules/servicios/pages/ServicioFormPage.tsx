@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, Loader2, Plus, X } from 'lucide-react'
-import { useServicio, useCreateServicio, useUpdateServicio, useDeleteServicio } from '../hooks/useServicios'
-import type { TipoServicio, EstadoServicio, EmpleadoProhibido } from '../types'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useClientes } from '../../clientes/hooks/useClientes'
 import { useLocalizaciones } from '../../clientes/hooks/useLocalizaciones'
 import { useEmpleados } from '../../personal/hooks/useEmpleados'
+import { useCreateServicio, useDeleteServicio, useServicio, useUpdateServicio } from '../hooks/useServicios'
+import type { EmpleadoProhibido, EstadoServicio, TipoServicio } from '../types'
 
 export default function ServicioFormPage() {
   const { id }   = useParams<{ id: string }>()
@@ -41,6 +41,10 @@ export default function ServicioFormPage() {
 
   const empleadosOrdenados = [...empleados].sort((a, b) =>
     `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`),
+  )
+
+  const supervisores = empleadosOrdenados.filter(e =>
+    e.puesto === 'Supervisor/a' && e.estado === 'activo'
   )
 
   const prohibidosActuales: EmpleadoProhibido[] = isEdit && servicio
@@ -246,7 +250,10 @@ export default function ServicioFormPage() {
           <Field label="Supervisor">
             <select name="supervisor" defaultValue={servicio?.supervisor ?? ''} className={inputClass}>
               <option value="">Sin supervisor asignado</option>
-              {empleadosOrdenados.map(e => (
+              {supervisores.length === 0 && (
+                <option disabled value="">— Sin supervisores activos —</option>
+              )}
+              {supervisores.map(e => (
                 <option key={e.id} value={e.id}>
                   {e.apellido}, {e.nombre}{e.legajo_num ? ` (L-${e.legajo_num})` : ''}
                 </option>
@@ -279,7 +286,7 @@ export default function ServicioFormPage() {
             </p>
             <button type="button" onClick={addProhibido}
               className="flex items-center gap-1 text-teal-600 text-xs font-semibold">
-              <Plus size={13} /> Agregar
+              <Plus size={15} /> Agregar
             </button>
           </div>
           {prohibidosActuales.length === 0 ? (

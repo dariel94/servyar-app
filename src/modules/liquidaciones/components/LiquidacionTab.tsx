@@ -1,22 +1,39 @@
-import { useState, useMemo, useCallback } from 'react'
-import { useQuery }  from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
-  Plus, ChevronRight, ChevronLeft, Loader2, FileText,
-  Trash2, Check, X, Pencil, ArrowLeft, AlertCircle,
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
 } from 'lucide-react'
-import { pb }   from '../../../lib/pocketbase'
+import { useCallback, useMemo, useState } from 'react'
+import { pb } from '../../../lib/pocketbase'
+import type { Asignacion } from '../../asignaciones/types'
+import type { Asistencia } from '../../asistencia/types'
 import {
-  useLiquidaciones, useCreateLiquidacion,
-  useUpdateLiquidacion, useDeleteLiquidacion,
+  useCreateLiquidacion,
+  useDeleteLiquidacion,
+  useLiquidaciones,
+  useUpdateLiquidacion,
 } from '../hooks/useLiquidaciones'
 import type {
-  Liquidacion, Concepto, NuevaLiquidacion, EstadoLiquidacion,
+  Concepto,
+  EstadoLiquidacion,
+  Liquidacion,
+  NuevaLiquidacion,
 } from '../types'
 import {
-  totalHaberes, totalDescuentos, totalNeto, formatPeso, periodoLabel,
+  formatPeso, periodoLabel,
+  totalDescuentos,
+  totalHaberes,
+  totalNeto,
 } from '../types'
-import type { Asistencia } from '../../asistencia/types'
-import type { Asignacion } from '../../asignaciones/types'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -584,7 +601,7 @@ function DetallePlanilla({
               onClick={() => setAddingConcepto(true)}
               className="flex items-center gap-1 text-teal-600 text-xs font-medium"
             >
-              <Plus size={13} /> Agregar
+              <Plus size={15} /> Agregar
             </button>
           )}
         </div>

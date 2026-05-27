@@ -1,12 +1,15 @@
+import { useState, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2, MapPin } from 'lucide-react'
 import { useEmpleado, useCreateEmpleado, useUpdateEmpleado } from '../hooks/useEmpleados'
+import AddressAutocomplete, { type AddressResult } from '../../../components/ui/AddressAutocomplete'
 
 const puestos = [
   'Operario/a de limpieza',
   'Supervisor/a',
   'Encargado/a de depósito',
   'Administrativo/a',
+  'Gerencia',
   'Otro',
 ]
 
@@ -18,6 +21,12 @@ export default function EmpleadoFormPage() {
   const { data: empleado, isLoading } = useEmpleado(id ?? '')
   const create = useCreateEmpleado()
   const update = useUpdateEmpleado(id ?? '')
+
+  // Dirección con autocomplete
+  const [domicilio, setDomicilio] = useState('')
+  const handleAddress = useCallback((r: AddressResult) => {
+    setDomicilio(r.address)
+  }, [])
 
   const isPending = create.isPending || update.isPending
   const mutationError = create.error || update.error
@@ -31,6 +40,10 @@ export default function EmpleadoFormPage() {
       if (value instanceof File && value.size === 0) fd.delete(key)
       else if (value === '') fd.delete(key)
     }
+
+    // Domicilio viene del autocomplete; si no hubo selección nueva, conservar el existente
+    const domicilioFinal = domicilio || (isEdit ? (empleado?.domicilio ?? '') : '')
+    if (domicilioFinal) fd.set('domicilio', domicilioFinal)
 
     if (isEdit) {
       update.mutate(fd, { onSuccess: () => navigate(`/personal/${id}`) })
@@ -137,12 +150,18 @@ export default function EmpleadoFormPage() {
             </select>
           </Field>
           <Field label="Domicilio">
-            <input
-              name="domicilio"
-              defaultValue={empleado?.domicilio}
-              className={inputClass}
-              placeholder="Ej: Av. Corrientes 1234, CABA"
+            <AddressAutocomplete
+              key={isEdit ? `edit-${empleado?.id}` : 'new'}
+              defaultValue={empleado?.domicilio ?? ''}
+              onSelect={handleAddress}
+              placeholder="Buscá la dirección…"
             />
+            {domicilio && (
+              <p className="text-xs text-teal-600 font-medium mt-1.5 flex items-center gap-1">
+                <MapPin size={11} />
+                {domicilio}
+              </p>
+            )}
           </Field>
         </Section>
 
