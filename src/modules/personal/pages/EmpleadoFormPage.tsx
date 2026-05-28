@@ -19,6 +19,8 @@ export default function EmpleadoFormPage() {
   const navigate = useNavigate()
 
   const { data: empleado, isLoading } = useEmpleado(id ?? '')
+  const [estadoField, setEstadoField] = useState<string | null>(null)
+  const estadoEfectivo = estadoField ?? empleado?.estado ?? 'activo'
   const create = useCreateEmpleado()
   const update = useUpdateEmpleado(id ?? '')
 
@@ -58,7 +60,7 @@ export default function EmpleadoFormPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
         <Link to={isEdit ? `/personal/${id}` : '/personal'} className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -235,6 +237,7 @@ export default function EmpleadoFormPage() {
             <select
               name="estado"
               defaultValue={empleado?.estado ?? 'activo'}
+              onChange={e => setEstadoField(e.target.value)}
               className={inputClass}
             >
               <option value="activo">Activo</option>
@@ -244,8 +247,20 @@ export default function EmpleadoFormPage() {
           </Field>
         </Section>
 
-        {/* Baja */}
-        <Section title="Baja (completar si aplica)">
+        {/* Preocupacional */}
+        <Section title="Preocupacional">
+          <Field label="Vencimiento del preocupacional">
+            <input
+              name="fecha_vencimiento_preocupacional"
+              type="date"
+              defaultValue={empleado?.fecha_vencimiento_preocupacional?.slice(0, 10)}
+              className={inputClass}
+            />
+          </Field>
+        </Section>
+
+        {/* Baja — solo visible cuando estado es inactivo */}
+        {estadoEfectivo === 'inactivo' && <Section title="Baja">
           <Field label="Fecha de baja">
             <input
               name="fecha_baja"
@@ -263,7 +278,7 @@ export default function EmpleadoFormPage() {
               placeholder="Ej: Renuncia voluntaria"
             />
           </Field>
-        </Section>
+        </Section>}
 
         {/* Foto */}
         <Section title="Foto">
@@ -317,7 +332,7 @@ function PbErrorDetail({ error }: { error: unknown }) {
 }
 
 const inputClass =
-  'w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500'
+  'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -325,7 +340,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
         {title}
       </p>
-      <div className="divide-y divide-gray-100">{children}</div>
+      <div className="divide-y divide-stone-100">{children}</div>
     </div>
   )
 }

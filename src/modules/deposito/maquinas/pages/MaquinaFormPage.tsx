@@ -48,7 +48,7 @@ export default function MaquinaFormPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
         <Link to="/deposito/maquinas" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>

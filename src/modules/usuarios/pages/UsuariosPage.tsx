@@ -48,7 +48,7 @@ export default function UsuariosPage() {
       </div>
 
       {/* Filtros por rol */}
-      <div className="flex gap-2 px-4 py-3 bg-stone-50 border-b border-stone-100 overflow-x-auto scrollbar-none">
+      <div className="flex gap-2 px-4 py-3 bg-stone-50 border-b border-stone-100 overflow-x-auto scrollbar-hide">
         {FILTROS.map(f => {
           const isActive = filtro === f.key
           const count    = countFor(f.key)

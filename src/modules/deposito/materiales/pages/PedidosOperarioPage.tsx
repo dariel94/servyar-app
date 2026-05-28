@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom'
-import { Plus, ShoppingCart, Clock, CheckCircle, XCircle, Package } from 'lucide-react'
+import { Plus, ShoppingCart, Clock, CheckCircle, XCircle, Package, Truck } from 'lucide-react'
 import { useAuth } from '../../../../hooks/useAuth'
 import { usePedidosPropios } from '../hooks/useMateriales'
+import { formatDateShort } from '../../../../utils/format'
 import type { EstadoPedido } from '../types'
 
 const estadoConfig: Record<EstadoPedido, { label: string; style: string; Icon: React.FC<{ size?: number; className?: string }> }> = {
-  borrador:  { label: 'Borrador',   style: 'bg-stone-100 text-slate-500',    Icon: Clock },
-  pendiente: { label: 'Pendiente',  style: 'bg-amber-50 text-amber-700',     Icon: Clock },
-  aprobado:  { label: 'Aprobado',   style: 'bg-emerald-50 text-emerald-700', Icon: CheckCircle },
-  rechazado: { label: 'Rechazado',  style: 'bg-red-50 text-red-600',         Icon: XCircle },
-  entregado: { label: 'Entregado',  style: 'bg-teal-50 text-teal-700',       Icon: Package },
+  borrador:   { label: 'Borrador',   style: 'bg-stone-100 text-slate-500',    Icon: Clock         },
+  pendiente:  { label: 'Pendiente',  style: 'bg-amber-50 text-amber-700',     Icon: Clock         },
+  aprobado:   { label: 'Aprobado',   style: 'bg-emerald-50 text-emerald-700', Icon: CheckCircle   },
+  rechazado:  { label: 'Rechazado',  style: 'bg-red-50 text-red-600',         Icon: XCircle       },
+  despachado: { label: 'En camino',  style: 'bg-blue-50 text-blue-700',       Icon: Truck         },
+  entregado:  { label: 'Entregado',  style: 'bg-teal-50 text-teal-700',       Icon: Package       },
 }
 
 export default function PedidosOperarioPage() {
@@ -21,7 +23,7 @@ export default function PedidosOperarioPage() {
   return (
     <div>
       {/* Header */}
-      <div className="bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
         <div className="px-4 py-3 flex items-center justify-between">
           <div>
             <h1 className="font-semibold text-slate-800">Mis pedidos</h1>
@@ -61,8 +63,8 @@ export default function PedidosOperarioPage() {
           const cfg    = estadoConfig[p.estado]
           const IconEl = cfg.Icon
           return (
-            <div key={p.id} className="bg-white px-4 py-4 flex items-start gap-3">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${cfg.style}`}>
+            <Link key={p.id} to={`/pedidos/${p.id}`} className="bg-white px-4 py-4 flex items-start gap-3 active:bg-stone-50 transition-colors">
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${cfg.style}`}>
                 <IconEl size={15} />
               </div>
               <div className="flex-1 min-w-0">
@@ -70,18 +72,17 @@ export default function PedidosOperarioPage() {
                   <p className="text-sm font-semibold text-slate-800">
                     Pedido #{p.id.slice(-6).toUpperCase()}
                   </p>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${cfg.style}`}>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${cfg.style}`}>
                     {cfg.label}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {p.items?.length ?? 0} ítem{(p.items?.length ?? 0) !== 1 ? 's' : ''}
-                  {p.fecha_pedido ? ` · ${p.fecha_pedido}` : ''}
+                  {p.fecha_pedido ? ` · ${formatDateShort(p.fecha_pedido)}` : ''}
                 </p>
                 {p.observaciones && (
                   <p className="text-xs text-slate-400 italic truncate mt-0.5">{p.observaciones}</p>
                 )}
-                {/* Items preview */}
                 {p.items && p.items.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {p.items.slice(0, 3).map((it, i) => (
@@ -95,7 +96,7 @@ export default function PedidosOperarioPage() {
                   </div>
                 )}
               </div>
-            </div>
+            </Link>
           )
         })}
       </div>

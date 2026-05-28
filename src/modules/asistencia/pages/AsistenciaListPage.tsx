@@ -42,7 +42,7 @@ export default function AsistenciaListPage() {
   return (
     <div>
       {/* Header fijo */}
-      <div className="bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
         <div className="px-4 py-3">
           <h1 className="font-semibold text-slate-800">Control de asistencia</h1>
         </div>

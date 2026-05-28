@@ -40,6 +40,8 @@ export interface Empleado extends RecordModel {
   jornada: Jornada
   obra_social: string
   estado: EstadoEmpleado
+  // Preocupacional
+  fecha_vencimiento_preocupacional: string
   // Baja
   fecha_baja: string
   motivo_baja: string

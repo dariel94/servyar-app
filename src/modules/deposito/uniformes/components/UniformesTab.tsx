@@ -175,11 +175,11 @@ export default function UniformesTab({ empleadoId }: Props) {
               {canManage && (
                 <div className="flex gap-0.5 shrink-0">
                   <button onClick={() => setFormMode({ mode: 'edit', uniforme: u })}
-                    className="p-1.5 rounded-lg text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors">
+                    className="p-3 rounded-lg text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors">
                     <Pencil size={14} />
                   </button>
                   <button onClick={() => setConfirmId(u.id)}
-                    className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
+                    className="p-3 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
                     <Trash2 size={14} />
                   </button>
                 </div>

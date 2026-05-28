@@ -211,7 +211,7 @@ export default function AsignacionesTab({ servicioId, fechaInicio }: Props) {
                   <button
                     onClick={() => update.mutate({ id: asig.id, data: { activa: !asig.activa } })}
                     title={asig.activa ? 'Desactivar' : 'Activar'}
-                    className={`p-1.5 rounded-lg transition-colors ${
+                    className={`p-3 rounded-lg transition-colors ${
                       asig.activa
                         ? 'text-teal-600 hover:bg-teal-50'
                         : 'text-slate-400 hover:bg-stone-100'
@@ -221,7 +221,7 @@ export default function AsignacionesTab({ servicioId, fechaInicio }: Props) {
                   </button>
                   <button
                     onClick={() => setConfirmId(asig.id)}
-                    className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    className="p-3 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
                   >
                     <Trash2 size={15} />
                   </button>

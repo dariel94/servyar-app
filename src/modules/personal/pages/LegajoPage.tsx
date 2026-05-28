@@ -1,20 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Pencil, Loader2, UserCheck, UserX, UserPlus } from 'lucide-react'
+import { ArrowLeft, Pencil, Loader2, UserCheck, UserX, UserPlus, AlertTriangle, Clock } from 'lucide-react'
 import { useEmpleado, useUpdateEmpleado, useLinkUsuario, useEmpleados } from '../hooks/useEmpleados'
 import { useDocumentos } from '../hooks/useLegajo'
 import { getFotoUrl } from '../api'
 import DocumentosList from '../components/DocumentosList'
-import LicenciasTab         from '../../licencias/components/LicenciasTab'
-import UniformesTab         from '../../deposito/uniformes/components/UniformesTab'
+import LicenciasTab           from '../../licencias/components/LicenciasTab'
+import UniformesTab           from '../../deposito/uniformes/components/UniformesTab'
 import AsistenciaEmpleadoTab  from '../../asistencia/components/AsistenciaEmpleadoTab'
 import LiquidacionTab         from '../../liquidaciones/components/LiquidacionTab'
+import NovedadesTab           from '../../novedades/components/NovedadesTab'
+import HHEETab                from '../../hhee/components/HHEETab'
 import { formatDate } from '../../../utils/format'
 import { useUsuarios } from '../../usuarios/hooks/useUsuarios'
 import { useAuth } from '../../../hooks/useAuth'
 import { ROL_LABELS, type Usuario } from '../../usuarios/types'
+import type { Empleado } from '../types'
 
-type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'liquidacion' | 'uniformes' | 'asistencia'
+type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'liquidacion' | 'uniformes' | 'asistencia' | 'novedades' | 'hhee'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -61,7 +64,7 @@ export default function LegajoPage() {
   return (
     <div>
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
         <Link to="/personal" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -77,7 +80,7 @@ export default function LegajoPage() {
       <div className="bg-white px-4 py-5 flex items-center gap-4 border-b border-stone-100">
         <div className="w-16 h-16 rounded-full bg-teal-50 text-teal-600 font-bold text-xl flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-teal-100">
           {fotoUrl
-            ? <img src={fotoUrl} alt="" className="w-full h-full object-cover" />
+            ? <img src={fotoUrl} alt={`${empleado.nombre} ${empleado.apellido}`} className="w-full h-full object-cover" />
             : initials}
         </div>
         <div>
@@ -97,15 +100,18 @@ export default function LegajoPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex bg-white border-b border-stone-200 overflow-x-auto">
+      <div className="relative">
+      <div className="flex bg-white border-b border-stone-200 overflow-x-auto scrollbar-hide">
         {([
-          ['asistencia',  'Asistencia'],
-          ['documentos',  'Documentos'],
           ['info',        'Información'],
+          ['asistencia',  'Asistencia'],
           ['licencias',   'Licencias'],
+          ['novedades',   'Novedades'],
+          ['hhee',        'HHEE'],
           ['liquidacion', 'Liquidación'],
-          ['notas',       'Notas'],
           ['uniformes',   'Uniformes'],
+          ['documentos',  'Documentos'],
+          ['notas',       'Notas'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
@@ -118,12 +124,16 @@ export default function LegajoPage() {
           </button>
         ))}
       </div>
+      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-full w-10 bg-gradient-to-l from-white to-transparent" />
+      </div>
 
       {/* Contenido */}
       <div className="px-4 py-4 space-y-4">
 
         {/* ── Información ── */}
         {tab === 'info' && (
+          <div className="space-y-3">
+          <AlertasLegajo empleado={empleado} />
           <div className="grid grid-cols-2 gap-3">
             <InfoSection title="Identificación" rows={[
               ['Legajo N°', empleado.legajo_num],
@@ -141,10 +151,11 @@ export default function LegajoPage() {
               ['Domicilio',    empleado.domicilio],
             ]} />
             <InfoSection title="Situación laboral" rows={[
-              ['Ingreso',     formatDate(empleado.fecha_ingreso)],
-              ['Categoría',   empleado.categoria],
-              ['Jornada',     jornadaLabel[empleado.jornada] ?? empleado.jornada],
-              ['Obra social', empleado.obra_social],
+              ['Ingreso',           formatDate(empleado.fecha_ingreso)],
+              ['Categoría',         empleado.categoria],
+              ['Jornada',           jornadaLabel[empleado.jornada] ?? empleado.jornada],
+              ['Obra social',       empleado.obra_social],
+              ['Venc. preocupacional', formatDate(empleado.fecha_vencimiento_preocupacional)],
             ]} />
             {empleado.fecha_baja && (
               <div className="col-span-2">
@@ -176,6 +187,7 @@ export default function LegajoPage() {
                 />
               </div>
             )}
+          </div>
           </div>
         )}
 
@@ -244,6 +256,16 @@ export default function LegajoPage() {
           <AsistenciaEmpleadoTab empleadoId={id!} />
         )}
 
+        {/* ── Novedades ── */}
+        {tab === 'novedades' && (
+          <NovedadesTab empleadoId={id!} />
+        )}
+
+        {/* ── HHEE ── */}
+        {tab === 'hhee' && (
+          <HHEETab empleadoId={id!} />
+        )}
+
         {/* ── Liquidación ── */}
         {tab === 'liquidacion' && (
           <LiquidacionTab empleadoId={id!} />
@@ -291,6 +313,67 @@ function LegajoTextarea({ name, label, defaultValue }: {
         className="w-full text-sm text-slate-800 resize-none outline-none placeholder:text-slate-300"
         placeholder={`Ingresá ${label.toLowerCase()}…`}
       />
+    </div>
+  )
+}
+
+// ── Alertas de vencimiento en el legajo ──────────────────────────────────────
+
+function diasHasta(fechaStr: string): number {
+  const hoy   = new Date(); hoy.setHours(0, 0, 0, 0)
+  const fecha = new Date(fechaStr); fecha.setHours(0, 0, 0, 0)
+  return Math.ceil((fecha.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24))
+}
+
+function AlertasLegajo({ empleado }: { empleado: Empleado }) {
+  const alertas: { key: string; icon: React.ReactNode; text: string; critico: boolean }[] = []
+
+  // ── Período de prueba (3 meses = 90 días desde ingreso) ──
+  if (empleado.fecha_ingreso && empleado.estado === 'activo') {
+    const ingreso    = new Date(empleado.fecha_ingreso); ingreso.setHours(0, 0, 0, 0)
+    const finPeriodo = new Date(ingreso); finPeriodo.setDate(finPeriodo.getDate() + 90)
+    const diasRestantes = Math.ceil((finPeriodo.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    if (diasRestantes > 0 && diasRestantes <= 30) {
+      alertas.push({
+        key:     'periodo_prueba',
+        icon:    <Clock size={15} />,
+        text:    `Período de prueba vence en ${diasRestantes} día${diasRestantes !== 1 ? 's' : ''}`,
+        critico: diasRestantes <= 7,
+      })
+    }
+  }
+
+  // ── Preocupacional ──
+  if (empleado.fecha_vencimiento_preocupacional) {
+    const dias = diasHasta(empleado.fecha_vencimiento_preocupacional)
+    if (dias <= 30) {
+      alertas.push({
+        key:     'preocupacional',
+        icon:    <AlertTriangle size={15} />,
+        text:    dias < 0
+          ? `Preocupacional vencido hace ${Math.abs(dias)} día${Math.abs(dias) !== 1 ? 's' : ''}`
+          : dias === 0
+            ? 'Preocupacional vence hoy'
+            : `Preocupacional vence en ${dias} día${dias !== 1 ? 's' : ''}`,
+        critico: dias <= 0,
+      })
+    }
+  }
+
+  if (alertas.length === 0) return null
+
+  return (
+    <div className="space-y-2">
+      {alertas.map(a => (
+        <div key={a.key} className={`col-span-2 flex items-start gap-3 px-4 py-3 rounded-xl border text-sm font-medium ${
+          a.critico
+            ? 'bg-red-50 border-red-200 text-red-700'
+            : 'bg-amber-50 border-amber-200 text-amber-700'
+        }`}>
+          <span className="shrink-0 mt-0.5">{a.icon}</span>
+          <span>{a.text}</span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -349,7 +432,7 @@ function CuentaSection({
             <select
               value={selectedUsuario}
               onChange={e => setSelectedUsuario(e.target.value)}
-              className="w-full border border-stone-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
               <option value="">Seleccionar usuario…</option>
               {usuarios.map(u => (
