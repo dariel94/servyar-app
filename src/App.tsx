@@ -29,6 +29,12 @@ import UsuarioFormPage from './modules/usuarios/pages/UsuarioFormPage'
 import AsistenciaPage from './modules/asistencia/pages/AsistenciaPage'
 import PedidosOperarioPage from './modules/deposito/materiales/pages/PedidosOperarioPage'
 import PerfilPage from './pages/PerfilPage'
+import OperativosPage      from './modules/operativos/pages/OperativosPage'
+import OperativoFormPage   from './modules/operativos/pages/OperativoFormPage'
+import OperativoDetailPage from './modules/operativos/pages/OperativoDetailPage'
+import PresupuestosPage      from './modules/presupuestos/pages/PresupuestosPage'
+import PresupuestoFormPage   from './modules/presupuestos/pages/PresupuestoFormPage'
+import PresupuestoDetailPage from './modules/presupuestos/pages/PresupuestoDetailPage'
 
 export default function App() {
   return (
@@ -54,6 +60,11 @@ export default function App() {
           {/* Pedidos operario */}
           <Route path="/pedidos"       element={<PedidosOperarioPage />} />
           <Route path="/pedidos/nuevo" element={<PedidoFormPage />} />
+          <Route path="/pedidos/:id"   element={<PedidoDetailPage />} />
+
+          {/* Operativos (accesible a todos los roles, permisos internos) */}
+          <Route path="/operativos"             element={<OperativosPage />} />
+          <Route path="/operativos/:id"         element={<OperativoDetailPage />} />
 
           {/* ── Bloqueadas para operarios ────────────────────────────── */}
           <Route element={<OperarioGuard />}>
@@ -72,6 +83,16 @@ export default function App() {
             {/* Servicios — crear/editar */}
             <Route path="/servicios/nuevo"      element={<ServicioFormPage />} />
             <Route path="/servicios/:id/editar" element={<ServicioFormPage />} />
+
+            {/* Operativos — crear/editar */}
+            <Route path="/operativos/nuevo"      element={<OperativoFormPage />} />
+            <Route path="/operativos/:id/editar" element={<OperativoFormPage />} />
+
+            {/* Presupuestos */}
+            <Route path="/presupuestos"             element={<PresupuestosPage />} />
+            <Route path="/presupuestos/nuevo"        element={<PresupuestoFormPage />} />
+            <Route path="/presupuestos/:id"          element={<PresupuestoDetailPage />} />
+            <Route path="/presupuestos/:id/editar"   element={<PresupuestoFormPage />} />
 
             {/* Supervisión */}
             <Route path="/supervision" element={<SupervisionPage />} />

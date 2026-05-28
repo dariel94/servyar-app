@@ -10,7 +10,7 @@ export interface Material extends RecordModel {
   foto:            string
 }
 
-export type EstadoPedido = 'borrador' | 'pendiente' | 'aprobado' | 'rechazado' | 'entregado'
+export type EstadoPedido = 'borrador' | 'pendiente' | 'aprobado' | 'rechazado' | 'despachado' | 'entregado'
 
 export interface PedidoItem {
   material_id: string

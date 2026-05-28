@@ -5,11 +5,12 @@ import { useAuth } from '../../../../hooks/useAuth'
 import type { EstadoPedido } from '../types'
 
 const estadoConfig: Record<EstadoPedido, { label: string; style: string }> = {
-  borrador:  { label: 'Borrador',  style: 'bg-stone-100 text-slate-500 border-stone-200' },
-  pendiente: { label: 'Pendiente', style: 'bg-amber-50 text-amber-700 border-amber-200' },
-  aprobado:  { label: 'Aprobado',  style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  rechazado: { label: 'Rechazado', style: 'bg-red-50 text-red-600 border-red-200' },
-  entregado: { label: 'Entregado', style: 'bg-teal-50 text-teal-700 border-teal-200' },
+  borrador:   { label: 'Borrador',   style: 'bg-stone-100 text-slate-500 border-stone-200'      },
+  pendiente:  { label: 'Pendiente',  style: 'bg-amber-50 text-amber-700 border-amber-200'        },
+  aprobado:   { label: 'Aprobado',   style: 'bg-emerald-50 text-emerald-700 border-emerald-200'  },
+  rechazado:  { label: 'Rechazado',  style: 'bg-red-50 text-red-600 border-red-200'              },
+  despachado: { label: 'En camino',  style: 'bg-blue-50 text-blue-700 border-blue-200'           },
+  entregado:  { label: 'Entregado',  style: 'bg-teal-50 text-teal-700 border-teal-200'           },
 }
 
 export default function PedidosPage() {
@@ -20,7 +21,7 @@ export default function PedidosPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
         <Link to="/deposito" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>

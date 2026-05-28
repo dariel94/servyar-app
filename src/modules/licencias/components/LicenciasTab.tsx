@@ -1,19 +1,44 @@
 import { useState } from 'react'
-import { Plus, ChevronUp, Trash2, Pencil, Loader2, CalendarDays } from 'lucide-react'
+import { Plus, ChevronUp, Trash2, Pencil, Loader2, CalendarDays, AlertTriangle, Users } from 'lucide-react'
 import { useLicencias, useCreateLicencia, useUpdateLicencia, useDeleteLicencia } from '../hooks/useLicencias'
 import { useAuth } from '../../../hooks/useAuth'
 import type { TipoLicencia, EstadoLicencia, Licencia } from '../types'
 import { formatDateShort } from '../../../utils/format'
 
-const tipoConfig: Record<TipoLicencia, { label: string }> = {
-  vacaciones: { label: 'Vacaciones' },
-  enfermedad: { label: 'Enfermedad' },
-  maternidad: { label: 'Maternidad' },
-  paternidad: { label: 'Paternidad' },
-  estudio:    { label: 'Estudio / Examen' },
-  sin_goce:   { label: 'Sin goce de sueldo' },
-  personal:   { label: 'Días personales' },
-  otro:       { label: 'Otro' },
+const tipoConfig: Record<TipoLicencia, { label: string; group: string }> = {
+  // Médicas
+  enfermedad:             { label: 'Enfermedad',               group: 'Médica'       },
+  medico_laboral:         { label: 'Médico laboral',           group: 'Médica'       },
+  art:                    { label: 'ART',                      group: 'Médica'       },
+  // Personales / legales
+  vacaciones:             { label: 'Vacaciones',               group: 'Personal'     },
+  matrimonio:             { label: 'Matrimonio',               group: 'Personal'     },
+  maternidad:             { label: 'Maternidad',               group: 'Personal'     },
+  paternidad:             { label: 'Paternidad',               group: 'Personal'     },
+  fallecimiento_familiar: { label: 'Fallecimiento familiar',   group: 'Personal'     },
+  cuidado_familiar:       { label: 'Cuidado de familiar',      group: 'Personal'     },
+  tramites_personales:    { label: 'Trámites personales',      group: 'Personal'     },
+  estudio:                { label: 'Estudio / Examen',         group: 'Personal'     },
+  sin_goce:               { label: 'Sin goce de sueldo',       group: 'Personal'     },
+  personal:               { label: 'Días personales',          group: 'Personal'     },
+  // Disciplinario
+  ausencia_injustificada: { label: 'Ausencia injustificada',   group: 'Disciplinario'},
+  suspension:             { label: 'Suspensión',               group: 'Disciplinario'},
+  // Otro
+  otro:                   { label: 'Otro',                     group: 'Otro'         },
+}
+
+const LIMITE_CUIDADO_FAMILIAR = 10 // días por año
+
+function diasCuidadoFamiliarUsadosAnio(licencias: Licencia[]): number {
+  const anio = new Date().getFullYear()
+  return licencias
+    .filter(l =>
+      l.tipo === 'cuidado_familiar' &&
+      l.estado === 'aprobada' &&
+      l.fecha_desde?.startsWith(String(anio))
+    )
+    .reduce((acc, l) => acc + calcDias(l.fecha_desde, l.fecha_hasta), 0)
 }
 
 const estadoConfig: Record<EstadoLicencia, { label: string; style: string }> = {
@@ -75,9 +100,30 @@ export default function LicenciasTab({ empleadoId }: Props) {
   if (isLoading) return <p className="text-center text-slate-400 py-12 text-sm">Cargando…</p>
 
   const activas = licencias.filter(l => l.estado === 'aprobada').length
+  const diasCuidado = diasCuidadoFamiliarUsadosAnio(licencias)
+  const cuidadoAlerta = diasCuidado >= LIMITE_CUIDADO_FAMILIAR
 
   return (
     <div className="space-y-3">
+
+      {/* Alerta cuidado familiar */}
+      {diasCuidado > 0 && (
+        <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-xs font-medium ${
+          cuidadoAlerta
+            ? 'bg-red-50 border-red-200 text-red-700'
+            : 'bg-amber-50 border-amber-200 text-amber-700'
+        }`}>
+          {cuidadoAlerta
+            ? <AlertTriangle size={15} className="shrink-0" />
+            : <Users size={15} className="shrink-0" />
+          }
+          <span>
+            Cuidado familiar: <strong>{diasCuidado} de {LIMITE_CUIDADO_FAMILIAR} días</strong> usados en {new Date().getFullYear()}
+            {cuidadoAlerta && ' — límite alcanzado'}
+          </span>
+        </div>
+      )}
+
       {/* Encabezado */}
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
@@ -111,9 +157,18 @@ export default function LicenciasTab({ empleadoId }: Props) {
             <FormField label="Tipo *">
               <select name="tipo" required defaultValue={formMode.mode === 'edit' ? formMode.licencia.tipo : ''} className={inputCls}>
                 <option value="" disabled>Seleccionar tipo…</option>
-                {(Object.entries(tipoConfig) as [TipoLicencia, { label: string }][]).map(([k, { label }]) => (
-                  <option key={k} value={k}>{label}</option>
-                ))}
+                {(['Médica', 'Personal', 'Disciplinario', 'Otro'] as const).map(grupo => {
+                  const items = (Object.entries(tipoConfig) as [TipoLicencia, { label: string; group: string }][])
+                    .filter(([, cfg]) => cfg.group === grupo)
+                  if (items.length === 0) return null
+                  return (
+                    <optgroup key={grupo} label={grupo}>
+                      {items.map(([k, { label }]) => (
+                        <option key={k} value={k}>{label}</option>
+                      ))}
+                    </optgroup>
+                  )
+                })}
               </select>
             </FormField>
 
@@ -172,8 +227,9 @@ export default function LicenciasTab({ empleadoId }: Props) {
 
       {/* Lista */}
       {licencias.map(lic => {
-        const tipo   = tipoConfig[lic.tipo]   ?? { label: lic.tipo }
+        const tipo   = tipoConfig[lic.tipo]   ?? { label: lic.tipo, group: 'Otro' }
         const estado = estadoConfig[lic.estado] ?? estadoConfig.pendiente
+        const esDisciplinario = tipo.group === 'Disciplinario'
         const dias   = calcDias(lic.fecha_desde, lic.fecha_hasta)
         const desde  = formatDateShort(lic.fecha_desde)
         const hasta  = formatDateShort(lic.fecha_hasta)
@@ -183,9 +239,11 @@ export default function LicenciasTab({ empleadoId }: Props) {
           <div key={lic.id} className="bg-white rounded-xl border border-stone-100 overflow-hidden">
             <div className="px-4 py-3 flex items-start gap-3">
               {/* Días */}
-              <div className="w-11 h-11 rounded-xl bg-teal-50 flex flex-col items-center justify-center shrink-0">
-                <span className="text-base font-bold text-teal-700 leading-none">{dias}</span>
-                <span className="text-[10px] text-teal-500 leading-none mt-0.5">días</span>
+              <div className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center shrink-0 ${
+                esDisciplinario ? 'bg-red-50' : 'bg-teal-50'
+              }`}>
+                <span className={`text-base font-bold leading-none ${esDisciplinario ? 'text-red-700' : 'text-teal-700'}`}>{dias}</span>
+                <span className={`text-[10px] leading-none mt-0.5 ${esDisciplinario ? 'text-red-400' : 'text-teal-500'}`}>días</span>
               </div>
 
               {/* Info */}
@@ -207,13 +265,13 @@ export default function LicenciasTab({ empleadoId }: Props) {
                 <div className="flex items-center gap-0.5 shrink-0">
                   <button
                     onClick={() => setFormMode({ mode: 'edit', licencia: lic })}
-                    className="p-1.5 rounded-lg text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                    className="p-3 rounded-lg text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors"
                   >
                     <Pencil size={14} />
                   </button>
                   <button
                     onClick={() => setConfirmId(lic.id)}
-                    className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    className="p-3 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
                   >
                     <Trash2 size={14} />
                   </button>

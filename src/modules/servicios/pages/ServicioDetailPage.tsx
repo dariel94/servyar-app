@@ -8,6 +8,7 @@ import { formatDate } from '../../../utils/format'
 import { formatDistancia } from '../../../utils/geo'
 import AsignacionesTab from '../../asignaciones/components/AsignacionesTab'
 import { useFichadasByServicioRango } from '../../asistencia/hooks/useAsistencia'
+import VisitasTab from '../components/VisitasTab'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -15,7 +16,7 @@ const estadoStyle: Record<string, string> = {
   finalizado: 'bg-slate-100 text-slate-500 border border-slate-200',
 }
 
-type Tab = 'info' | 'asignaciones' | 'fichadas'
+type Tab = 'info' | 'asignaciones' | 'fichadas' | 'visitas'
 
 const accionesPorEstado: Record<string, { key: EstadoServicio; label: string; style: string }[]> = {
   activo:     [
@@ -45,7 +46,7 @@ export default function ServicioDetailPage() {
   return (
     <div>
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
         <Link to="/servicios" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -95,16 +96,17 @@ export default function ServicioDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex bg-white border-b border-stone-200">
+      <div className="flex bg-white border-b border-stone-200 overflow-x-auto scrollbar-hide">
         {([
           ['info',         'Información'],
           ['asignaciones', 'Asignaciones'],
           ['fichadas',     'Fichadas'],
+          ['visitas',      'Visitas'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 py-3 text-sm font-medium transition-colors ${
+            className={`shrink-0 flex-1 min-w-[90px] py-3 text-sm font-medium transition-colors ${
               tab === t ? 'text-teal-600 border-b-2 border-teal-600' : 'text-slate-500'
             }`}
           >
@@ -268,6 +270,10 @@ export default function ServicioDetailPage() {
 
         {tab === 'fichadas' && (
           <FichadasServicioTab servicioId={id!} fechaInicio={servicio.fecha_inicio} />
+        )}
+
+        {tab === 'visitas' && (
+          <VisitasTab servicioId={id!} />
         )}
       </div>
     </div>

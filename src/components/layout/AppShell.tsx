@@ -1,15 +1,17 @@
-import { Briefcase, Building2, CalendarCheck, ClipboardCheck, Home, LogOut, ShieldCheck, ShoppingBag, UserCircle, Users, Warehouse } from 'lucide-react'
+import { Briefcase, Building2, CalendarCheck, ClipboardCheck, FileText, Home, LogOut, ShieldCheck, ShoppingBag, Star, UserCircle, Users, Warehouse } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 
 const NAV_BASE = [
-  { to: '/',            label: 'Inicio',      Icon: Home,           end: true  },
-  { to: '/asistencia',  label: 'Asistencia',  Icon: CalendarCheck,  end: false },
-  { to: '/clientes',    label: 'Clientes',    Icon: Building2,      end: false },
-  { to: '/supervision', label: 'Control',     Icon: ClipboardCheck, end: false },
-  { to: '/deposito',    label: 'Depósito',    Icon: Warehouse,      end: false },
-  { to: '/personal',    label: 'Personal',    Icon: Users,          end: false },
-  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,      end: false },
+  { to: '/',             label: 'Inicio',       Icon: Home,           end: true  },
+  { to: '/asistencia',   label: 'Asistencia',   Icon: CalendarCheck,  end: false },
+  { to: '/clientes',     label: 'Clientes',     Icon: Building2,      end: false },
+  { to: '/supervision',  label: 'Control',      Icon: ClipboardCheck, end: false },
+  { to: '/deposito',     label: 'Depósito',     Icon: Warehouse,      end: false },
+  { to: '/operativos',   label: 'Operativos',   Icon: Star,           end: false },
+  { to: '/personal',     label: 'Personal',     Icon: Users,          end: false },
+  { to: '/presupuestos', label: 'Presupuestos', Icon: FileText,       end: false },
+  { to: '/servicios',    label: 'Servicios',    Icon: Briefcase,      end: false },
 ] as const
 
 const NAV_OPERARIO = [
@@ -56,7 +58,7 @@ export default function AppShell() {
           <div className="flex items-center gap-2 min-w-0">
             <span
               
-              className="text-xs text-slate-200 font-medium truncate max-w-[140px]"
+              className="text-xs text-slate-200 font-medium truncate max-w-35"
             >
               {userName}
             </span>
@@ -77,25 +79,28 @@ export default function AppShell() {
         </div>
 
         {/* Navegación */}
-        <nav className="flex overflow-x-auto scrollbar-none">
-          {navItems.map(({ to, label, Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
-                  isActive
-                    ? 'text-white border-teal-400'
-                    : 'text-slate-400 border-transparent hover:text-slate-200'
-                }`
-              }
-            >
-              <Icon size={14} strokeWidth={1.75} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="relative">
+          <nav className="flex overflow-x-auto scrollbar-hide">
+            {navItems.map(({ to, label, Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                    isActive
+                      ? 'text-white border-teal-400'
+                      : 'text-slate-400 border-transparent hover:text-slate-200'
+                  }`
+                }
+              >
+                <Icon size={14} strokeWidth={1.75} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-full w-10 bg-gradient-to-l from-slate-900 to-transparent" />
+        </div>
       </header>
 
       <main className="flex-1">

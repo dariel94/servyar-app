@@ -103,7 +103,7 @@ export default function FichadaPage() {
   return (
     <div>
       {/* Tabs */}
-      <div className="flex bg-white border-b border-stone-200 sticky top-0 z-10">
+      <div className="flex bg-white border-b border-stone-200 sticky top-[var(--header-h)] z-10">
         {([
           ['fichar',       'Fichar',       LogIn],
           ['mis-fichajes', 'Mis fichajes', List],
@@ -270,7 +270,7 @@ function TabFichar({
             <select
               value={servicioId}
               onChange={e => setServicioId(e.target.value)}
-              className="w-full border border-stone-300 rounded-xl px-3 py-3 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
+              className="w-full border border-stone-200 rounded-xl px-3 py-3 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
             >
               <option value="">Seleccionar servicio…</option>
               {asignacionesVigentes.map(a => (
@@ -643,7 +643,7 @@ function TabMisFichajes({
                               type="datetime-local"
                               value={editFechaHora}
                               onChange={e => setEditFechaHora(e.target.value)}
-                              className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
+                              className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
                             />
                           </div>
 
@@ -655,7 +655,7 @@ function TabMisFichajes({
                                 <select
                                   value={editServicioId}
                                   onChange={e => setEditServicioId(e.target.value)}
-                                  className="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
+                                  className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
                                 >
                                   <option value="">Sin servicio</option>
                                   {asignaciones.map(a => (
