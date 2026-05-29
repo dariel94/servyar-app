@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus, ChevronUp, Trash2, Pencil, Loader2, Shirt } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Plus, ChevronUp, Trash2, Pencil, Loader2, Shirt, FileText } from 'lucide-react'
 import { useUniformes, useCreateUniforme, useUpdateUniforme, useDeleteUniforme } from '../hooks/useUniformes'
 import { useAuth } from '../../../../hooks/useAuth'
 import type { TipoUniforme, EstadoUniforme, Uniforme } from '../types'
@@ -12,6 +13,7 @@ const tipoLabel: Record<TipoUniforme, string> = {
 }
 
 const estadoConfig: Record<EstadoUniforme, { label: string; style: string }> = {
+  nuevo:      { label: 'Nuevo',        style: 'bg-teal-50 text-teal-700 border-teal-200' },
   bueno:      { label: 'Buen estado',  style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   regular:    { label: 'Regular',      style: 'bg-amber-50 text-amber-700 border-amber-200' },
   deteriorado:{ label: 'Deteriorado',  style: 'bg-red-50 text-red-600 border-red-200' },
@@ -20,9 +22,9 @@ const estadoConfig: Record<EstadoUniforme, { label: string; style: string }> = {
 
 type FormMode = { mode: 'create' } | { mode: 'edit'; uniforme: Uniforme }
 
-interface Props { empleadoId: string }
+interface Props { empleadoId: string; showPlanillaLink?: boolean }
 
-export default function UniformesTab({ empleadoId }: Props) {
+export default function UniformesTab({ empleadoId, showPlanillaLink = true }: Props) {
   const { canManage } = useAuth()
   const { data: uniformes = [], isLoading } = useUniformes(empleadoId)
   const create = useCreateUniforme(empleadoId)
@@ -63,18 +65,28 @@ export default function UniformesTab({ empleadoId }: Props) {
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
           {activos} en uso · {uniformes.length} total
         </p>
-        {canManage && !formMode && (
-          <button onClick={() => setFormMode({ mode: 'create' })}
-            className="flex items-center gap-1.5 text-teal-600 text-sm font-medium">
-            <Plus size={16} /> Agregar
-          </button>
-        )}
-        {formMode && (
-          <button onClick={() => setFormMode(null)}
-            className="flex items-center gap-1.5 text-slate-500 text-sm font-medium">
-            <ChevronUp size={16} /> Cancelar
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {showPlanillaLink && canManage && uniformes.length > 0 && !formMode && (
+            <Link
+              to={`/personal/${empleadoId}/planilla-eepp`}
+              className="flex items-center gap-1.5 text-slate-400 text-sm font-medium hover:text-teal-600"
+            >
+              <FileText size={15} />
+            </Link>
+          )}
+          {canManage && !formMode && (
+            <button onClick={() => setFormMode({ mode: 'create' })}
+              className="flex items-center gap-1.5 text-teal-600 text-sm font-medium">
+              <Plus size={16} /> Agregar
+            </button>
+          )}
+          {formMode && (
+            <button onClick={() => setFormMode(null)}
+              className="flex items-center gap-1.5 text-slate-500 text-sm font-medium">
+              <ChevronUp size={16} /> Cancelar
+            </button>
+          )}
+        </div>
       </div>
 
       {formMode && canManage && (
@@ -100,7 +112,8 @@ export default function UniformesTab({ empleadoId }: Props) {
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1.5">Estado</label>
-              <select name="estado" defaultValue={formMode.mode === 'edit' ? formMode.uniforme.estado : 'bueno'} className={IC}>
+              <select name="estado" defaultValue={formMode.mode === 'edit' ? formMode.uniforme.estado : 'nuevo'} className={IC}>
+                <option value="nuevo">Nuevo</option>
                 <option value="bueno">Buen estado</option>
                 <option value="regular">Regular</option>
                 <option value="deteriorado">Deteriorado</option>

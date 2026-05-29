@@ -1,9 +1,13 @@
 import { pb } from '../../lib/pocketbase'
 import type { Usuario } from './types'
+// SECURITY: sanitize free-text inputs before embedding in PocketBase filter strings
+import { escapePbString, sanitizeSearchTerm } from '../../utils/sanitize'
 
 export async function getUsuarios(search?: string): Promise<Usuario[]> {
-  const filter = search
-    ? `name ~ "${search}" || email ~ "${search}"`
+  // SECURITY: escape user-supplied search term to prevent PocketBase filter injection
+  const safe   = search ? escapePbString(sanitizeSearchTerm(search)) : ''
+  const filter = safe
+    ? `name ~ "${safe}" || email ~ "${safe}"`
     : undefined
   return pb.collection('users').getFullList<Usuario>({
     sort: 'name',

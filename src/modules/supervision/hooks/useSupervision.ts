@@ -97,5 +97,19 @@ export function useDeleteCapacitacion() {
   })
 }
 
+export function useCapacitacionesByEmpleado(empleadoId: string) {
+  return useQuery({
+    queryKey: ['capacitaciones', 'empleado', empleadoId],
+    queryFn:  async () => {
+      const all = await getCapacitaciones(500)
+      return all.filter(c =>
+        Array.isArray(c.empleados_presentes) &&
+        c.empleados_presentes.some(e => e.id === empleadoId),
+      )
+    },
+    enabled: !!empleadoId,
+  })
+}
+
 // Re-export type for consumers
 export type { Capacitacion }

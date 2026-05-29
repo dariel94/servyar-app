@@ -3,6 +3,8 @@ import { Download, Trash2, Plus, Loader2, AlertTriangle, Upload, X, FileText, Im
 import type { Documento } from '../types'
 import { useCreateDocumento, useDeleteDocumento } from '../hooks/useLegajo'
 import { getArchivoUrl } from '../api'
+// SECURITY: validate file type and size before upload
+import { validateDocumento } from '../../../utils/fileValidation'
 
 // ── Config por tipo de documento ─────────────────────────────────────────────
 
@@ -64,13 +66,31 @@ function FileIcon({ file }: { file: File }) {
 // ── Componente FileInput ──────────────────────────────────────────────────────
 
 function FileInput({ name, accept, hint }: { name: string; accept: string; hint: string }) {
-  const [file, setFile] = useState<File | null>(null)
+  const [file, setFile]         = useState<File | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
   const ref = useRef<HTMLInputElement>(null)
 
   function clear(e: React.MouseEvent) {
     e.stopPropagation()
     setFile(null)
+    setFileError(null)
     if (ref.current) ref.current.value = ''
+  }
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const selected = e.target.files?.[0] ?? null
+    setFileError(null)
+    if (selected) {
+      // SECURITY: validate MIME type and size before allowing the file to be submitted.
+      // This mirrors the constraints in pb_schema.json (documentos.archivo).
+      const result = validateDocumento(selected)
+      if (!result.valid) {
+        setFileError(result.error ?? 'Archivo no válido')
+        if (ref.current) ref.current.value = ''
+        return
+      }
+    }
+    setFile(selected)
   }
 
   return (
@@ -81,8 +101,12 @@ function FileInput({ name, accept, hint }: { name: string; accept: string; hint:
         name={name}
         accept={accept || undefined}
         className="hidden"
-        onChange={e => setFile(e.target.files?.[0] ?? null)}
+        onChange={handleChange}
       />
+      {/* SECURITY: show client-side file validation error immediately */}
+      {fileError && (
+        <p className="text-xs text-red-600 mb-2">{fileError}</p>
+      )}
 
       {file ? (
         // Archivo seleccionado

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getLicenciasByEmpleado, createLicencia, updateLicencia, deleteLicencia, getAllLicenciasAprobadas } from '../api'
+import { getLicenciasByEmpleado, createLicencia, updateLicencia, deleteLicencia, getAllLicenciasAprobadas, getLicenciasPendientes } from '../api'
 import type { Licencia } from '../types'
 
 const key = (empleadoId: string) => ['licencias', empleadoId] as const
@@ -32,6 +32,13 @@ export function useAllLicenciasAprobadas() {
   return useQuery({
     queryKey: ['licencias', 'aprobadas'] as const,
     queryFn:  getAllLicenciasAprobadas,
+  })
+}
+
+export function useLicenciasPendientes() {
+  return useQuery({
+    queryKey: ['licencias', 'pendientes'] as const,
+    queryFn:  getLicenciasPendientes,
   })
 }
 

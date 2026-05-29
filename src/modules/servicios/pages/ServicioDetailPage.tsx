@@ -9,6 +9,7 @@ import { formatDistancia } from '../../../utils/geo'
 import AsignacionesTab from '../../asignaciones/components/AsignacionesTab'
 import { useFichadasByServicioRango } from '../../asistencia/hooks/useAsistencia'
 import VisitasTab from '../components/VisitasTab'
+import CostosTab from '../../costos/components/CostosTab'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -16,7 +17,7 @@ const estadoStyle: Record<string, string> = {
   finalizado: 'bg-slate-100 text-slate-500 border border-slate-200',
 }
 
-type Tab = 'info' | 'asignaciones' | 'fichadas' | 'visitas'
+type Tab = 'info' | 'asignaciones' | 'fichadas' | 'visitas' | 'costos'
 
 const accionesPorEstado: Record<string, { key: EstadoServicio; label: string; style: string }[]> = {
   activo:     [
@@ -98,9 +99,10 @@ export default function ServicioDetailPage() {
       {/* Tabs */}
       <div className="flex bg-white border-b border-stone-200 overflow-x-auto scrollbar-hide">
         {([
-          ['info',         'Información'],
           ['asignaciones', 'Asignaciones'],
+          ['costos',       'Costos'],
           ['fichadas',     'Fichadas'],
+          ['info',         'Información'],
           ['visitas',      'Visitas'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button
@@ -274,6 +276,10 @@ export default function ServicioDetailPage() {
 
         {tab === 'visitas' && (
           <VisitasTab servicioId={id!} />
+        )}
+
+        {tab === 'costos' && (
+          <CostosTab servicioId={id!} />
         )}
       </div>
     </div>

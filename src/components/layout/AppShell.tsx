@@ -1,6 +1,7 @@
-import { Briefcase, Building2, CalendarCheck, ClipboardCheck, FileText, Home, LogOut, ShieldCheck, ShoppingBag, Star, UserCircle, Users, Warehouse } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { Bell, Briefcase, Building2, CalendarCheck, ClipboardCheck, FileText, Home, LogOut, ShieldCheck, ShoppingBag, Star, UserCircle, Users, Warehouse } from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { useAlertas } from '../../modules/alertas/hooks/useAlertas'
 
 const NAV_BASE = [
   { to: '/',             label: 'Inicio',       Icon: Home,           end: true  },
@@ -10,6 +11,7 @@ const NAV_BASE = [
   { to: '/deposito',     label: 'Depósito',     Icon: Warehouse,      end: false },
   { to: '/operativos',   label: 'Operativos',   Icon: Star,           end: false },
   { to: '/personal',     label: 'Personal',     Icon: Users,          end: false },
+  { to: '/alertas',      label: 'Alertas',      Icon: Bell,           end: false },
   { to: '/presupuestos', label: 'Presupuestos', Icon: FileText,       end: false },
   { to: '/servicios',    label: 'Servicios',    Icon: Briefcase,      end: false },
 ] as const
@@ -36,6 +38,27 @@ function getInitials(name?: string, email?: string) {
   return email?.[0]?.toUpperCase() ?? '?'
 }
 
+function AlertaBell() {
+  const { criticas, advertencias } = useAlertas()
+  const count = criticas + advertencias
+  return (
+    <Link
+      to="/alertas"
+      aria-label="Alertas"
+      className="relative p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 active:bg-slate-700 transition-colors shrink-0"
+    >
+      <Bell size={17} />
+      {count > 0 && (
+        <span className={`absolute -top-0.5 -right-0.5 min-w-[14px] h-3.5 flex items-center justify-center rounded-full text-[9px] font-bold text-white px-0.5 ${
+          criticas > 0 ? 'bg-red-500' : 'bg-amber-500'
+        }`}>
+          {count > 9 ? '9+' : count}
+        </span>
+      )}
+    </Link>
+  )
+}
+
 export default function AppShell() {
   const { user, logout, rol } = useAuth()
   const navItems =
@@ -56,18 +79,16 @@ export default function AppShell() {
         <div className="px-4 py-2.5 flex items-center justify-between gap-3 border-b border-slate-800">
           <span className="shrink-0 font-bold text-sm tracking-tight">Servyar SA</span>
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              
-              className="text-xs text-slate-200 font-medium truncate max-w-35"
-            >
+            <span className="text-xs text-slate-200 font-medium truncate max-w-35">
               {userName}
             </span>
             <div
-             title={userName}
+              title={userName}
               className="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold tracking-wide select-none shrink-0"
             >
               {initials}
             </div>
+            {rol !== 'operario' && <AlertaBell />}
             <button
               onClick={logout}
               aria-label="Cerrar sesión"

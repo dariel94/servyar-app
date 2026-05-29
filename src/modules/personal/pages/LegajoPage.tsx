@@ -11,13 +11,15 @@ import AsistenciaEmpleadoTab  from '../../asistencia/components/AsistenciaEmplea
 import LiquidacionTab         from '../../liquidaciones/components/LiquidacionTab'
 import NovedadesTab           from '../../novedades/components/NovedadesTab'
 import HHEETab                from '../../hhee/components/HHEETab'
+import EvaluacionesTab        from '../../evaluaciones/components/EvaluacionesTab'
+import CapacitacionesLegajoTab from '../../supervision/components/CapacitacionesLegajoTab'
 import { formatDate } from '../../../utils/format'
 import { useUsuarios } from '../../usuarios/hooks/useUsuarios'
 import { useAuth } from '../../../hooks/useAuth'
 import { ROL_LABELS, type Usuario } from '../../usuarios/types'
 import type { Empleado } from '../types'
 
-type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'liquidacion' | 'uniformes' | 'asistencia' | 'novedades' | 'hhee'
+type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'liquidacion' | 'uniformes' | 'asistencia' | 'novedades' | 'hhee' | 'desempeno' | 'capacitaciones'
 
 const estadoStyle: Record<string, string> = {
   activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
@@ -103,15 +105,17 @@ export default function LegajoPage() {
       <div className="relative">
       <div className="flex bg-white border-b border-stone-200 overflow-x-auto scrollbar-hide">
         {([
-          ['info',        'Información'],
-          ['asistencia',  'Asistencia'],
-          ['licencias',   'Licencias'],
-          ['novedades',   'Novedades'],
-          ['hhee',        'HHEE'],
-          ['liquidacion', 'Liquidación'],
-          ['uniformes',   'Uniformes'],
+          ['asistencia',      'Asistencia'],
+          ['capacitaciones',  'Capacitaciones'],
+          ['desempeno',       'Desempeño'],
           ['documentos',  'Documentos'],
+          ['hhee',        'HHEE'],
+          ['info',        'Información'],
+          ['licencias',   'Licencias'],
+          ['liquidacion', 'Liquidación'],
           ['notas',       'Notas'],
+          ['novedades',   'Novedades'],
+          ['uniformes',   'Uniformes'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
@@ -256,6 +260,11 @@ export default function LegajoPage() {
           <AsistenciaEmpleadoTab empleadoId={id!} />
         )}
 
+        {/* ── Capacitaciones ── */}
+        {tab === 'capacitaciones' && (
+          <CapacitacionesLegajoTab empleadoId={id!} />
+        )}
+
         {/* ── Novedades ── */}
         {tab === 'novedades' && (
           <NovedadesTab empleadoId={id!} />
@@ -264,6 +273,11 @@ export default function LegajoPage() {
         {/* ── HHEE ── */}
         {tab === 'hhee' && (
           <HHEETab empleadoId={id!} />
+        )}
+
+        {/* ── Desempeño ── */}
+        {tab === 'desempeno' && (
+          <EvaluacionesTab empleadoId={id!} />
         )}
 
         {/* ── Liquidación ── */}

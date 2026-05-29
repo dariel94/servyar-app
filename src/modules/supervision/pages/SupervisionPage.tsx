@@ -54,9 +54,9 @@ export default function SupervisionPage() {
   const [tab, setTab] = useState<Tab>('panel')
 
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
-    { key: 'panel',          label: 'Panel',          icon: <Briefcase size={14} /> },
-    { key: 'visitas',        label: 'Visitas',         icon: <MapPin size={14} /> },
     { key: 'capacitaciones', label: 'Capacitaciones',  icon: <GraduationCap size={14} /> },
+    { key: 'panel',          label: 'Panel',            icon: <Briefcase size={14} /> },
+    { key: 'visitas',        label: 'Visitas',          icon: <MapPin size={14} /> },
   ]
 
   const hoy = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
