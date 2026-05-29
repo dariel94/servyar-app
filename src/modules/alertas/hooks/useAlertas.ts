@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useDismissedAlertas }       from './useDismissedAlertas'
 import { useEmpleados }              from '../../personal/hooks/useEmpleados'
 import { usePedidos, useMateriales } from '../../deposito/materiales/hooks/useMateriales'
 import { useLicenciasPendientes }    from '../../licencias/hooks/useLicencias'
@@ -39,8 +40,9 @@ export function useAlertas() {
   const { data: materiales = [], isLoading: l4 } = useMateriales()
   const { data: fichadasAyer = [], isLoading: l5 } = useAsistencias({ fecha: ayer() })
   const isLoading = l1 || l2 || l3 || l4 || l5
+  const { dismissed, dismiss } = useDismissedAlertas()
 
-  const alertas = useMemo((): Alerta[] => {
+  const rawAlertas = useMemo((): Alerta[] => {
     const result: Alerta[] = []
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0)
     const en30 = new Date(hoy); en30.setDate(en30.getDate() + 30)
@@ -146,13 +148,19 @@ export function useAlertas() {
     }
 
     return result.sort((a, b) => SEV_ORDER[a.severidad] - SEV_ORDER[b.severidad])
-  }, [empleados, pedidos, licencias, materiales])
+  }, [empleados, pedidos, licencias, materiales, fichadasAyer])
+
+  const alertas = useMemo(
+    () => rawAlertas.filter(a => !dismissed.has(a.id)),
+    [rawAlertas, dismissed],
+  )
 
   return {
     alertas,
+    dismiss,
     isLoading,
-    total:      alertas.length,
-    criticas:   alertas.filter(a => a.severidad === 'critica').length,
+    total:        alertas.length,
+    criticas:     alertas.filter(a => a.severidad === 'critica').length,
     advertencias: alertas.filter(a => a.severidad === 'advertencia').length,
   }
 }

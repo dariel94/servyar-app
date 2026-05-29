@@ -297,9 +297,13 @@ function FichadasServicioTab({
 }) {
   const hoy = new Date().toISOString().slice(0, 10)
 
-  // Default desde: fecha de inicio del servicio (o hace 30 días como fallback)
-  const defaultDesde = fechaInicio?.slice(0, 10) ?? (() => {
-    const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10)
+  // Default desde: fecha de inicio del servicio si es pasada, sino hace 30 días
+  const defaultDesde = (() => {
+    const hace30 = new Date(); hace30.setDate(hace30.getDate() - 30)
+    const fallback = hace30.toISOString().slice(0, 10)
+    if (!fechaInicio) return fallback
+    const inicio = fechaInicio.slice(0, 10)
+    return inicio <= hoy ? inicio : fallback
   })()
 
   const [fechaDesde, setFechaDesde] = useState(defaultDesde)

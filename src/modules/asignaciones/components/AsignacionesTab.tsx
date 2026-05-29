@@ -29,9 +29,11 @@ export default function AsignacionesTab({ servicioId, fechaInicio }: Props) {
   const [showForm, setShowForm]   = useState(false)
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
-  const empleadosOrdenados = [...empleados].sort((a, b) =>
-    `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`),
-  )
+  const asignadosActivos = new Set(asignaciones.filter(a => a.activa).map(a => a.empleado))
+
+  const empleadosDisponibles = [...empleados]
+    .filter(e => e.puesto === 'Operario/a de limpieza' && e.estado === 'activo' && !asignadosActivos.has(e.id))
+    .sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`))
 
   function getEmpleado(id: string) {
     return empleados.find(e => e.id === id)
@@ -88,9 +90,11 @@ export default function AsignacionesTab({ servicioId, fechaInicio }: Props) {
           </p>
           <div className="px-4 py-3 space-y-3">
             <FormField label="Empleado *">
-              <select name="empleado" required className={inputCls}>
-                <option value="">Seleccionar empleado…</option>
-                {empleadosOrdenados.map(e => (
+              <select name="empleado" required className={inputCls} disabled={empleadosDisponibles.length === 0}>
+                <option value="">
+                  {empleadosDisponibles.length === 0 ? 'Sin operarios disponibles' : 'Seleccionar operario…'}
+                </option>
+                {empleadosDisponibles.map(e => (
                   <option key={e.id} value={e.id}>
                     {e.apellido}, {e.nombre}{e.legajo_num ? ` (L-${e.legajo_num})` : ''}
                   </option>
