@@ -1,11 +1,16 @@
 import { pb } from '../../lib/pocketbase'
 import type { Empleado, Documento } from './types'
+// SECURITY: sanitize free-text inputs before embedding in PocketBase filter strings
+import { escapePbString, sanitizeSearchTerm } from '../../utils/sanitize'
 
 // ── Empleados ────────────────────────────────────────────────────────────────
 
 export async function getEmpleados(search = '') {
-  const filter = search
-    ? `nombre ~ "${search}" || apellido ~ "${search}" || dni ~ "${search}"`
+  // SECURITY: strip filter-operator characters from user-supplied search, then
+  // escape any remaining special characters to prevent PocketBase filter injection.
+  const safe   = escapePbString(sanitizeSearchTerm(search))
+  const filter = safe
+    ? `nombre ~ "${safe}" || apellido ~ "${safe}" || dni ~ "${safe}"`
     : ''
   return pb.collection('empleados').getFullList<Empleado>({
     sort: 'apellido,nombre',

@@ -35,6 +35,8 @@ import OperativoDetailPage from './modules/operativos/pages/OperativoDetailPage'
 import PresupuestosPage      from './modules/presupuestos/pages/PresupuestosPage'
 import PresupuestoFormPage   from './modules/presupuestos/pages/PresupuestoFormPage'
 import PresupuestoDetailPage from './modules/presupuestos/pages/PresupuestoDetailPage'
+import AlertasPage           from './modules/alertas/pages/AlertasPage'
+import PlanillaEEPP          from './modules/deposito/uniformes/pages/PlanillaEEPP'
 
 export default function App() {
   return (
@@ -46,6 +48,9 @@ export default function App() {
           <Route index element={<HomePage />} />
 
           {/* ── Accesibles a todos los roles ─────────────────────────── */}
+
+          {/* Alertas (todos los roles no-operario, guard interno) */}
+          <Route path="/alertas" element={<AlertasPage />} />
 
           {/* Asistencia */}
           <Route path="/asistencia" element={<AsistenciaPage />} />
@@ -71,8 +76,9 @@ export default function App() {
             {/* Personal */}
             <Route path="/personal"            element={<PersonalPage />} />
             <Route path="/personal/nuevo"      element={<EmpleadoFormPage />} />
-            <Route path="/personal/:id"        element={<LegajoPage />} />
-            <Route path="/personal/:id/editar" element={<EmpleadoFormPage />} />
+            <Route path="/personal/:id"              element={<LegajoPage />} />
+            <Route path="/personal/:id/editar"       element={<EmpleadoFormPage />} />
+            <Route path="/personal/:id/planilla-eepp" element={<PlanillaEEPP />} />
 
             {/* Clientes */}
             <Route path="/clientes"            element={<ClientesPage />} />

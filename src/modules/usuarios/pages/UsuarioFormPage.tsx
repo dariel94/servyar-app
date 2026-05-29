@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, Loader2, Eye, EyeOff } from 'lucide-react'
 import { useUsuario, useCreateUsuario, useUpdateUsuario } from '../hooks/useUsuarios'
+import { getUserFacingMessage } from '../../../utils/errorHandler'
 
 const ROLES = [
   { value: 'admin',      label: 'Administrador' },
@@ -153,10 +154,11 @@ export default function UsuarioFormPage() {
         </Section>
 
         {/* Error de mutación */}
+        {/* SECURITY: show only a user-facing message; raw PB field names / stack
+            traces are intentionally not displayed to prevent information leakage. */}
         {mutationError && (
           <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">
-            <p className="font-medium mb-1">No se pudo guardar</p>
-            <PbErrorDetail error={mutationError} />
+            <p className="font-medium">{getUserFacingMessage(mutationError)}</p>
           </div>
         )}
 
@@ -174,25 +176,6 @@ export default function UsuarioFormPage() {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function PbErrorDetail({ error }: { error: unknown }) {
-  const e           = error as { message?: string; data?: { data?: Record<string, { message?: string }> } }
-  const fieldErrors = Object.entries(e?.data?.data ?? {})
-  return (
-    <>
-      <p className="text-xs text-red-500">{e?.message ?? 'Error desconocido'}</p>
-      {fieldErrors.length > 0 && (
-        <ul className="mt-1 space-y-0.5">
-          {fieldErrors.map(([field, err]) => (
-            <li key={field} className="text-xs text-red-500">
-              <span className="font-medium">{field}:</span> {err?.message}
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
 
 const inputClass =
   'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500'

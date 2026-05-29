@@ -22,6 +22,8 @@ export function useAuth() {
     try {
       await pb.collection('users').authWithPassword(email, password)
     } catch {
+      // SECURITY: return a generic message — do not reveal whether the email
+      // exists or the password is wrong, which would help credential-enumeration.
       setError('Credenciales incorrectas')
     } finally {
       setLoading(false)
@@ -30,6 +32,9 @@ export function useAuth() {
 
   const logout = useCallback(() => {
     pb.authStore.clear()
+    // SECURITY: clear React Query cache on logout so PII stored in memory
+    // is not accessible to a subsequent user on the same device/tab.
+    import('../lib/queryClient').then(({ queryClient }) => queryClient.clear())
   }, [])
 
   const rol = ((user as (AuthModel & { rol?: string }) | null)?.rol ?? 'operario') as RolUsuario

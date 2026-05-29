@@ -1,5 +1,8 @@
 import { pb } from '../../lib/pocketbase'
 import type { Licencia } from './types'
+import type { Empleado } from '../personal/types'
+
+export type LicenciaConEmpleado = Licencia & { expand?: { empleado?: Empleado } }
 
 export function getLicenciasByEmpleado(empleadoId: string) {
   return pb.collection('licencias').getFullList<Licencia>({
@@ -24,5 +27,13 @@ export function getAllLicenciasAprobadas() {
   return pb.collection('licencias').getFullList<Licencia>({
     filter: "estado = 'aprobada'",
     fields: 'id,empleado,fecha_desde,fecha_hasta',
+  })
+}
+
+export function getLicenciasPendientes() {
+  return pb.collection('licencias').getFullList<LicenciaConEmpleado>({
+    filter: "estado = 'pendiente'",
+    expand: 'empleado',
+    sort:   '-created',
   })
 }

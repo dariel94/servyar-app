@@ -16,10 +16,11 @@ import { useMaquinas } from '../modules/deposito/maquinas/hooks/useMaquinas'
 import { useAsignacionesFichaje } from '../modules/asignaciones/hooks/useAsignaciones'
 import { useUltimaFichada, useAsistencias } from '../modules/asistencia/hooks/useAsistencia'
 import { useUsuarios } from '../modules/usuarios/hooks/useUsuarios'
-import { usePedidos, usePedidosPropios } from '../modules/deposito/materiales/hooks/useMateriales'
+import { usePedidosPropios } from '../modules/deposito/materiales/hooks/useMateriales'
 import { useOperativos } from '../modules/operativos/hooks/useOperativos'
 import { usePresupuestos } from '../modules/presupuestos/hooks/usePresupuestos'
-import type { Empleado } from '../modules/personal/types'
+import { useAlertas } from '../modules/alertas/hooks/useAlertas'
+
 
 const rolLabel: Record<RolUsuario, string> = {
   admin:      'Administrador',
@@ -280,12 +281,10 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
   const { data: maquinas     = [], isLoading: l4 } = useMaquinas()
   const { data: asistencias  = [], isLoading: l5 } = useAsistencias()
   const { data: usuarios     = [], isLoading: l6 } = useUsuarios()
-  const { data: pedidos      = [], isLoading: l7 } = usePedidos()
-  const { data: operativos   = [], isLoading: l8 } = useOperativos()
-  const { data: presupuestos = [], isLoading: l9 } = usePresupuestos()
-  const isLoading = l1 || l2 || l3 || l4 || l5 || l6 || l7 || l8 || l9
+  const { data: operativos   = [], isLoading: l7 } = useOperativos()
+  const { data: presupuestos = [], isLoading: l8 } = usePresupuestos()
+  const isLoading = l1 || l2 || l3 || l4 || l5 || l6 || l7 || l8
 
-  const pedidosPendientes = pedidos.filter(p => p.estado === 'pendiente').length
   const empleadosActivos = empleados.filter(e => e.estado === 'activo').length
   const serviciosActivos = servicios.filter(s => s.estado === 'activo').length
   const maquinasOp       = maquinas.filter(m => m.estado === 'operativa').length
@@ -324,31 +323,8 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
         </span>
       </div>
 
-      {/* Alerta pedidos pendientes — solo gerencia y admin */}
-      {(rol === 'gerencia' || rol === 'admin') && pedidosPendientes > 0 && (
-        <Link
-          to="/deposito/pedidos"
-          className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3.5 active:bg-amber-100 transition-colors"
-        >
-          <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
-            <Bell size={17} className="text-amber-600" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-amber-800">
-              {pedidosPendientes === 1
-                ? '1 pedido pendiente de aprobación'
-                : `${pedidosPendientes} pedidos pendientes de aprobación`}
-            </p>
-            <p className="text-xs text-amber-600 mt-0.5">Tocar para revisar</p>
-          </div>
-          <span className="text-xs font-bold text-white bg-amber-500 rounded-full w-6 h-6 flex items-center justify-center shrink-0">
-            {pedidosPendientes}
-          </span>
-        </Link>
-      )}
-
-      {/* Alertas del equipo: vencimientos preocupacional y período de prueba */}
-      <AlertasEquipo empleados={empleados} />
+      {/* Panel de alertas */}
+      <ResumenAlertas />
 
       <div>
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Módulos</p>
@@ -384,90 +360,90 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
   )
 }
 
-// ── Alertas del equipo ────────────────────────────────────────────────────────
+// ── Resumen de alertas para la home ──────────────────────────────────────────
 
-interface AlertaEmpleado {
-  id:      string
-  nombre:  string
-  tipo:    'preocupacional' | 'periodo_prueba'
-  dias:    number
-  vencido: boolean
-}
+function ResumenAlertas() {
+  const { alertas, isLoading, total, criticas } = useAlertas()
 
-function AlertasEquipo({ empleados }: { empleados: Empleado[] }) {
-  const hoy = Date.now()
-
-  const alertas: AlertaEmpleado[] = []
-
-  for (const emp of empleados) {
-    if (emp.estado !== 'activo') continue
-
-    // Preocupacional
-    if (emp.fecha_vencimiento_preocupacional) {
-      const dias = Math.ceil(
-        (new Date(emp.fecha_vencimiento_preocupacional).setHours(0,0,0,0) - hoy) / 86400000
-      )
-      if (dias <= 30) {
-        alertas.push({
-          id:      emp.id,
-          nombre:  `${emp.apellido}, ${emp.nombre}`,
-          tipo:    'preocupacional',
-          dias:    Math.abs(dias),
-          vencido: dias < 0,
-        })
-      }
-    }
-
-    // Período de prueba (90 días desde ingreso)
-    if (emp.fecha_ingreso) {
-      const ingreso    = new Date(emp.fecha_ingreso)
-      const finPeriodo = new Date(ingreso); finPeriodo.setDate(finPeriodo.getDate() + 90)
-      const dias       = Math.ceil((finPeriodo.getTime() - hoy) / 86400000)
-      if (dias > 0 && dias <= 30) {
-        alertas.push({
-          id:      emp.id,
-          nombre:  `${emp.apellido}, ${emp.nombre}`,
-          tipo:    'periodo_prueba',
-          dias,
-          vencido: false,
-        })
-      }
-    }
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        {[1, 2].map(i => (
+          <div key={i} className="bg-white border border-stone-100 rounded-2xl px-4 py-3.5 flex items-center gap-3 animate-pulse">
+            <div className="w-8 h-8 rounded-xl bg-stone-200 shrink-0" />
+            <div className="flex-1 space-y-1.5">
+              <div className="h-3 w-36 rounded bg-stone-200" />
+              <div className="h-2.5 w-48 rounded bg-stone-100" />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
   }
 
-  if (alertas.length === 0) return null
+  if (total === 0) return null
+
+  const preview = alertas.slice(0, 3)
 
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">
-        Alertas del equipo
-      </p>
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Alertas</p>
+        <Link to="/alertas" className="text-xs text-teal-600 font-medium">
+          Ver todas ({total})
+        </Link>
+      </div>
       <div className="space-y-2">
-        {alertas.map((a, i) => (
+        {preview.map(a => {
+          const isRed = a.severidad === 'critica'
+          const isAmb = a.severidad === 'advertencia'
+          return (
+            <Link
+              key={a.id}
+              to={a.enlace}
+              className={`flex items-center gap-3 rounded-2xl px-4 py-3 border active:opacity-80 transition-opacity ${
+                isRed ? 'bg-red-50 border-red-200' :
+                isAmb ? 'bg-amber-50 border-amber-200' :
+                        'bg-white border-stone-100'
+              }`}
+            >
+              <AlertCircle
+                size={16}
+                className={`shrink-0 ${
+                  isRed ? 'text-red-500' :
+                  isAmb ? 'text-amber-500' :
+                          'text-slate-400'
+                }`}
+              />
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm font-semibold truncate ${
+                  isRed ? 'text-red-800' : isAmb ? 'text-amber-800' : 'text-slate-700'
+                }`}>
+                  {a.titulo}
+                </p>
+                {a.descripcion && (
+                  <p className={`text-xs mt-0.5 truncate ${
+                    isRed ? 'text-red-600' : isAmb ? 'text-amber-600' : 'text-slate-400'
+                  }`}>
+                    {a.descripcion}
+                  </p>
+                )}
+              </div>
+              {criticas > 0 && isRed && (
+                <span className="text-[10px] font-bold text-white bg-red-500 rounded-full px-1.5 py-0.5 shrink-0">!</span>
+              )}
+            </Link>
+          )
+        })}
+        {total > 3 && (
           <Link
-            key={`${a.id}-${a.tipo}-${i}`}
-            to={`/personal/${a.id}`}
-            className={`flex items-center gap-3 rounded-2xl px-4 py-3 border active:opacity-80 transition-opacity ${
-              a.vencido
-                ? 'bg-red-50 border-red-200'
-                : 'bg-amber-50 border-amber-200'
-            }`}
+            to="/alertas"
+            className="flex items-center justify-center gap-1.5 text-xs text-slate-500 font-medium py-2.5 bg-white border border-stone-100 rounded-2xl active:bg-stone-50"
           >
-            <AlertCircle size={16} className={a.vencido ? 'text-red-500 shrink-0' : 'text-amber-500 shrink-0'} />
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm font-semibold truncate ${a.vencido ? 'text-red-800' : 'text-amber-800'}`}>
-                {a.nombre}
-              </p>
-              <p className={`text-xs mt-0.5 ${a.vencido ? 'text-red-600' : 'text-amber-600'}`}>
-                {a.tipo === 'preocupacional'
-                  ? a.vencido
-                    ? `Preocupacional vencido hace ${a.dias} día${a.dias !== 1 ? 's' : ''}`
-                    : `Preocupacional vence en ${a.dias} día${a.dias !== 1 ? 's' : ''}`
-                  : `Período de prueba vence en ${a.dias} día${a.dias !== 1 ? 's' : ''}`}
-              </p>
-            </div>
+            <Bell size={12} />
+            {total - 3} alerta{total - 3 !== 1 ? 's' : ''} más
           </Link>
-        ))}
+        )}
       </div>
     </div>
   )
