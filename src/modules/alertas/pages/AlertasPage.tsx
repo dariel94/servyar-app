@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import {
-  Bell, ChevronRight, ShieldX, ShieldAlert, Clock,
-  ShoppingBag, CalendarX, Package, CheckCircle2, UserX, Mail,
+  Bell, ShieldX, ShieldAlert, Clock,
+  ShoppingBag, CalendarX, Package, CheckCircle2, UserX, Mail, X,
   type LucideIcon,
 } from 'lucide-react'
 import { useAlertas }           from '../hooks/useAlertas'
@@ -65,9 +65,23 @@ function buildAusentismoMailto(empleados: { apellido: string; nombre: string }[]
 
 // ── Componente de alerta ──────────────────────────────────────────────────────
 
-function AlertaCard({ alerta }: { alerta: Alerta }) {
+interface AlertaCardProps { alerta: Alerta; onDismiss: (id: string) => void }
+
+function DismissButton({ onDismiss, id }: { onDismiss: (id: string) => void; id: string }) {
+  return (
+    <button
+      onClick={e => { e.preventDefault(); e.stopPropagation(); onDismiss(id) }}
+      className="p-2 rounded-lg text-slate-300 hover:text-slate-500 hover:bg-stone-100 transition-colors shrink-0"
+      title="Descartar por hoy"
+    >
+      <X size={14} />
+    </button>
+  )
+}
+
+function AlertaCard({ alerta, onDismiss }: AlertaCardProps) {
   if (alerta.tipo === 'ausentismo') {
-    return <AusentismoAlertaCard alerta={alerta} />
+    return <AusentismoAlertaCard alerta={alerta} onDismiss={onDismiss} />
   }
   const s   = sevStyle[alerta.severidad]
   const Icon = tipoIcon[alerta.tipo]
@@ -85,12 +99,12 @@ function AlertaCard({ alerta }: { alerta: Alerta }) {
           <p className={`text-xs mt-0.5 truncate ${s.descColor}`}>{alerta.descripcion}</p>
         )}
       </div>
-      <ChevronRight size={15} className="text-slate-300 shrink-0" />
+      <DismissButton id={alerta.id} onDismiss={onDismiss} />
     </Link>
   )
 }
 
-function AusentismoAlertaCard({ alerta }: { alerta: Alerta }) {
+function AusentismoAlertaCard({ alerta, onDismiss }: AlertaCardProps) {
   const s    = sevStyle[alerta.severidad]
   const Icon = tipoIcon[alerta.tipo]
   const empleados = alerta.metadata?.empleados ?? []
@@ -110,7 +124,7 @@ function AusentismoAlertaCard({ alerta }: { alerta: Alerta }) {
             <p className={`text-xs mt-0.5 truncate ${s.descColor}`}>{alerta.descripcion}</p>
           )}
         </div>
-        <ChevronRight size={15} className="text-slate-300 shrink-0" />
+        <DismissButton id={alerta.id} onDismiss={onDismiss} />
       </Link>
       {empleados.length > 0 && (
         <div className="px-4 pb-3 ml-12">
@@ -129,7 +143,7 @@ function AusentismoAlertaCard({ alerta }: { alerta: Alerta }) {
 
 // ── Sección por severidad ─────────────────────────────────────────────────────
 
-function SeccionAlertas({ severidad, alertas }: { severidad: SeveridadAlerta; alertas: Alerta[] }) {
+function SeccionAlertas({ severidad, alertas, onDismiss }: { severidad: SeveridadAlerta; alertas: Alerta[]; onDismiss: (id: string) => void }) {
   if (alertas.length === 0) return null
   const s = sevStyle[severidad]
   return (
@@ -143,7 +157,7 @@ function SeccionAlertas({ severidad, alertas }: { severidad: SeveridadAlerta; al
         </span>
       </div>
       <div className="bg-white rounded-none overflow-hidden divide-y divide-stone-100">
-        {alertas.map(a => <AlertaCard key={a.id} alerta={a} />)}
+        {alertas.map(a => <AlertaCard key={a.id} alerta={a} onDismiss={onDismiss} />)}
       </div>
     </div>
   )
@@ -152,7 +166,7 @@ function SeccionAlertas({ severidad, alertas }: { severidad: SeveridadAlerta; al
 // ── Página ────────────────────────────────────────────────────────────────────
 
 export default function AlertasPage() {
-  const { alertas, isLoading, total, criticas } = useAlertas()
+  const { alertas, dismiss, isLoading, total, criticas } = useAlertas()
 
   const porSeveridad = {
     critica:    alertas.filter(a => a.severidad === 'critica'),
@@ -203,9 +217,9 @@ export default function AlertasPage() {
         </div>
       ) : (
         <div className="pb-6">
-          <SeccionAlertas severidad="critica"    alertas={porSeveridad.critica} />
-          <SeccionAlertas severidad="advertencia" alertas={porSeveridad.advertencia} />
-          <SeccionAlertas severidad="info"       alertas={porSeveridad.info} />
+          <SeccionAlertas severidad="critica"     alertas={porSeveridad.critica}     onDismiss={dismiss} />
+          <SeccionAlertas severidad="advertencia" alertas={porSeveridad.advertencia} onDismiss={dismiss} />
+          <SeccionAlertas severidad="info"        alertas={porSeveridad.info}        onDismiss={dismiss} />
         </div>
       )}
 
