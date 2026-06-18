@@ -44,8 +44,8 @@ export default function PresupuestosPage() {
   return (
     <div>
       {/* Header */}
-      <div className="sticky top-[var(--header-h)] z-10 bg-white border-b border-stone-100">
-        <div className="flex items-center justify-between px-4 py-3">
+      <div className="sticky top-0 z-10 bg-white border-b border-stone-100">
+        <div className="flex items-center justify-between px-4 lg:px-8 py-3">
           <h1 className="text-base font-bold text-slate-800">Presupuestos</h1>
           {canManage && (
             <Link to="/presupuestos/nuevo"
@@ -56,18 +56,18 @@ export default function PresupuestosPage() {
         </div>
 
         {/* Búsqueda */}
-        <div className="px-4 pb-3">
+        <div className="px-4 lg:px-8 pb-3">
           <input
             value={busqueda}
             onChange={e => setBusqueda(e.target.value)}
             placeholder="Buscar presupuesto…"
-            className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500"
+            className="w-full max-w-xl bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500"
           />
         </div>
 
         {/* Filtros */}
         <div className="relative">
-        <div className="flex gap-2 px-4 pb-3 overflow-x-auto scrollbar-hide">
+        <div className="flex gap-2 px-4 lg:px-8 pb-3 overflow-x-auto scrollbar-hide">
           {(['todos', 'borrador', 'enviado', 'aprobado', 'rechazado', 'vencido'] as const).map(e => (
             <button key={e} onClick={() => setFiltroEstado(e)}
               className={`shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
@@ -83,8 +83,8 @@ export default function PresupuestosPage() {
         </div>
       </div>
 
-      {/* Lista */}
-      <div className="px-4 py-4 space-y-3">
+      {/* Mobile cards */}
+      <div className="lg:hidden px-4 py-4 space-y-3">
         {filtrados.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-16 text-slate-300">
             <FileText size={40} strokeWidth={1} />
@@ -143,6 +143,70 @@ export default function PresupuestosPage() {
             </Link>
           )
         })}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden lg:block">
+        {filtrados.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-16 text-slate-300">
+            <FileText size={40} strokeWidth={1} />
+            <p className="text-sm text-slate-400 text-center">
+              {presupuestos.length === 0
+                ? 'Sin presupuestos registrados'
+                : 'Sin resultados para los filtros aplicados'}
+            </p>
+            {canManage && presupuestos.length === 0 && (
+              <Link to="/presupuestos/nuevo" className="text-sm text-teal-600 font-medium">Crear el primero</Link>
+            )}
+          </div>
+        ) : (
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-stone-100 bg-stone-50">
+                <th className="text-left text-xs font-medium text-slate-500 px-8 py-3">Presupuesto</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Cliente</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Fecha</th>
+                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Ítems</th>
+                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Monto</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3 pr-8">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {filtrados.map(p => {
+                const estado    = estadoConfig[p.estado] ?? estadoConfig.borrador
+                const cliente   = p.expand?.cliente
+                const nombreCli = cliente?.nombre_fantasia || cliente?.razon_social || ''
+                const itemCount = (p.items as unknown[])?.length ?? 0
+                return (
+                  <tr key={p.id} className="bg-white hover:bg-stone-50 transition-colors cursor-pointer"
+                    onClick={() => window.location.href = `/presupuestos/${p.id}`}>
+                    <td className="px-8 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <FileText size={14} className="text-slate-400 shrink-0" />
+                        <p className="text-sm font-semibold text-slate-800">{p.nombre}</p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-teal-700 font-medium max-w-[200px] truncate">
+                      {nombreCli || <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-slate-500">{formatDateShort(p.fecha)}</td>
+                    <td className="px-4 py-3.5 text-sm text-slate-600 text-right">
+                      {itemCount > 0 ? itemCount : <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-slate-700 font-medium text-right">
+                      {p.monto_total > 0 ? formatPeso(p.monto_total) : <span className="text-slate-300 font-normal">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 pr-8">
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${estado.style}`}>
+                        {estado.label}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   )

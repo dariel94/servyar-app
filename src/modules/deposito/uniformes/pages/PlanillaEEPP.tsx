@@ -39,7 +39,7 @@ export default function PlanillaEEPP() {
   return (
     <div>
       {/* Barra de acciones — oculta al imprimir */}
-      <div className="print:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="print:hidden flex items-center justify-between px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to={`/personal/${id}`} className="flex items-center gap-2 text-teal-600 text-sm font-medium">
           <ArrowLeft size={16} /> Volver al legajo
         </Link>

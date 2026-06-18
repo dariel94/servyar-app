@@ -37,7 +37,7 @@ export default function MaquinasPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/deposito" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -48,8 +48,8 @@ export default function MaquinasPage() {
       </div>
 
       {/* Búsqueda */}
-      <div className="px-4 py-3 bg-white border-b border-stone-100">
-        <div className="relative">
+      <div className="px-4 lg:px-8 py-3 bg-white border-b border-stone-100">
+        <div className="relative max-w-xl">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="search"
@@ -62,7 +62,7 @@ export default function MaquinasPage() {
       </div>
 
       {/* Filtros */}
-      <div className="flex gap-2 px-4 py-3 bg-stone-50 border-b border-stone-100 overflow-x-auto">
+      <div className="flex gap-2 px-4 lg:px-8 py-3 bg-stone-50 border-b border-stone-100 overflow-x-auto">
         {(['todas', 'operativa', 'en_reparacion', 'baja'] as Filtro[]).map(f => {
           const labels: Record<Filtro, string> = { todas: 'Todas', operativa: 'Operativas', en_reparacion: 'En reparación', baja: 'Baja' }
           return (
@@ -79,7 +79,6 @@ export default function MaquinasPage() {
         })}
       </div>
 
-      {/* Lista */}
       {isLoading && <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>}
 
       {!isLoading && filtered.length === 0 && (
@@ -92,7 +91,8 @@ export default function MaquinasPage() {
         </div>
       )}
 
-      <div className="divide-y divide-stone-100">
+      {/* Mobile cards */}
+      <div className="lg:hidden divide-y divide-stone-100">
         {filtered.map(m => {
           const est = estadoConfig[m.estado] ?? estadoConfig.operativa
           return (
@@ -123,6 +123,59 @@ export default function MaquinasPage() {
           )
         })}
       </div>
+
+      {/* Desktop table */}
+      {filtered.length > 0 && (
+        <div className="hidden lg:block">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-stone-100 bg-stone-50">
+                <th className="text-left text-xs font-medium text-slate-500 px-8 py-3">Máquina</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Tipo</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">N° de serie</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Último mantenimiento</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3 pr-8">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {filtered.map(m => {
+                const est = estadoConfig[m.estado] ?? estadoConfig.operativa
+                return (
+                  <tr key={m.id} className="bg-white hover:bg-stone-50 transition-colors cursor-pointer"
+                    onClick={() => window.location.href = `/deposito/maquinas/${m.id}`}>
+                    <td className="px-8 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                          m.estado === 'operativa' ? 'bg-emerald-50' :
+                          m.estado === 'en_reparacion' ? 'bg-amber-50' : 'bg-slate-100'
+                        }`}>
+                          <Wrench size={14} className={
+                            m.estado === 'operativa' ? 'text-emerald-600' :
+                            m.estado === 'en_reparacion' ? 'text-amber-600' : 'text-slate-400'
+                          } />
+                        </div>
+                        <p className="text-sm font-semibold text-slate-800">{m.nombre}</p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-slate-600">{m.tipo || <span className="text-slate-300">—</span>}</td>
+                    <td className="px-4 py-3.5 text-xs text-slate-500 font-mono">
+                      {m.numero_serie || <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-slate-500">
+                      {m.fecha_ultimo_mantenimiento ? formatDateShort(m.fecha_ultimo_mantenimiento) : <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 pr-8">
+                      <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${est.style}`}>
+                        {est.label}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

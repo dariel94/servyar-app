@@ -42,13 +42,13 @@ export default function AsistenciaListPage() {
   return (
     <div>
       {/* Header fijo */}
-      <div className="bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
-        <div className="px-4 py-3">
+      <div className="bg-white border-b border-stone-100 sticky top-0 z-10">
+        <div className="px-4 lg:px-8 py-3">
           <h1 className="font-semibold text-slate-800">Control de asistencia</h1>
         </div>
 
         {/* Navegación de fecha */}
-        <div className="flex items-center gap-2 px-4 pb-3">
+        <div className="flex items-center gap-2 px-4 lg:px-8 pb-3">
           <button
             onClick={() => setFecha(d => addDays(d, -1))}
             className="p-1.5 rounded-lg text-slate-400 hover:bg-stone-100 active:bg-stone-200"
@@ -83,7 +83,7 @@ export default function AsistenciaListPage() {
 
       {/* Resumen rápido */}
       {!isLoading && fichadas && (
-        <div className="flex gap-3 px-4 py-3">
+        <div className="flex gap-3 px-4 lg:px-8 py-3 max-w-4xl">
           <div className="flex-1 bg-white rounded-xl border border-stone-100 px-3 py-2.5 flex items-center gap-2">
             <Users size={16} className="text-teal-500" />
             <div>
@@ -113,7 +113,7 @@ export default function AsistenciaListPage() {
       )}
 
       {/* Lista */}
-      <div className="px-4 pb-6 space-y-3">
+      <div className="px-4 lg:px-8 pb-6 space-y-3 max-w-4xl">
         {isLoading && (
           <p className="text-center text-slate-400 text-sm py-12">Cargando…</p>
         )}

@@ -101,7 +101,7 @@ export default function ClienteFormPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to={isEdit ? `/clientes/${id}` : '/clientes'} className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -110,7 +110,7 @@ export default function ClienteFormPage() {
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="px-4 py-4 space-y-4">
+      <form onSubmit={handleSubmit} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
 
         {/* Identificación */}
         <Section title="Identificación">

@@ -66,7 +66,7 @@ export default function LegajoPage() {
   return (
     <div>
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/personal" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -79,26 +79,51 @@ export default function LegajoPage() {
       </div>
 
       {/* Header del perfil */}
-      <div className="bg-white px-4 py-5 flex items-center gap-4 border-b border-stone-100">
-        <div className="w-16 h-16 rounded-full bg-teal-50 text-teal-600 font-bold text-xl flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-teal-100">
-          {fotoUrl
-            ? <img src={fotoUrl} alt={`${empleado.nombre} ${empleado.apellido}`} className="w-full h-full object-cover" />
-            : initials}
-        </div>
-        <div>
-          <h1 className="text-lg font-bold text-slate-800 leading-tight">
-            {empleado.nombre} {empleado.apellido}
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">{empleado.puesto || '—'}</p>
-          <div className="flex items-center gap-2 mt-1.5">
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${estadoStyle[empleado.estado] ?? estadoStyle.inactivo}`}>
-              {empleado.estado}
-            </span>
-            {empleado.legajo_num && (
-              <span className="text-xs text-slate-400 font-medium">Legajo #{empleado.legajo_num}</span>
-            )}
+      <div className="bg-white px-4 lg:px-8 py-5 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 border-b border-stone-100">
+        {/* Identidad */}
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-teal-50 text-teal-600 font-bold text-xl flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-teal-100">
+            {fotoUrl
+              ? <img src={fotoUrl} alt={`${empleado.nombre} ${empleado.apellido}`} className="w-full h-full object-cover" />
+              : initials}
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-slate-800 leading-tight">
+              {empleado.nombre} {empleado.apellido}
+            </h1>
+            <p className="text-sm text-slate-500 mt-0.5">{empleado.puesto || '—'}</p>
+            <div className="flex items-center gap-2 mt-1.5">
+              <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${estadoStyle[empleado.estado] ?? estadoStyle.inactivo}`}>
+                {empleado.estado}
+              </span>
+              {empleado.legajo_num && (
+                <span className="text-xs text-slate-400 font-medium">Legajo #{empleado.legajo_num}</span>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Cuenta de acceso — solo desktop, solo admin */}
+        {rol === 'admin' && (
+          <div className="hidden lg:block w-72 shrink-0">
+            <CuentaSection
+              empleadoId={id!}
+              usuarioId={empleado.usuario}
+              usuarios={(usuarios ?? []).filter(u =>
+                u.id === empleado.usuario ||
+                !todosEmpleados.some(e => e.id !== id && e.usuario === u.id)
+              )}
+              linkingUsuario={linkingUsuario}
+              setLinkingUsuario={setLinkingUsuario}
+              selectedUsuario={selectedUsuario}
+              setSelectedUsuario={setSelectedUsuario}
+              onLink={(uid) => {
+                linkUsuario.mutate(uid, { onSuccess: () => { setLinkingUsuario(false); setSelectedUsuario('') } })
+              }}
+              isPending={linkUsuario.isPending}
+            />
+          </div>
+        )}
       </div>
 
       {/* Tabs */}
@@ -132,7 +157,7 @@ export default function LegajoPage() {
       </div>
 
       {/* Contenido */}
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-5xl">
 
         {/* ── Información ── */}
         {tab === 'info' && (
@@ -170,9 +195,9 @@ export default function LegajoPage() {
               </div>
             )}
 
-            {/* Cuenta de acceso — solo visible para admin */}
+            {/* Cuenta de acceso — mobile: dentro del tab, desktop: en el header */}
             {rol === 'admin' && (
-              <div className="col-span-2">
+              <div className="col-span-2 lg:hidden">
                 <CuentaSection
                   empleadoId={id!}
                   usuarioId={empleado.usuario}

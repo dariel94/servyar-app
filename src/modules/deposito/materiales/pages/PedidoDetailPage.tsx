@@ -43,7 +43,7 @@ export default function PedidoDetailPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/deposito/pedidos" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -52,7 +52,7 @@ export default function PedidoDetailPage() {
         </span>
       </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
         {/* Estado */}
         <div className={`flex items-center gap-2 px-4 py-3 rounded-xl border ${est.style}`}>
           <span className="text-xs font-semibold uppercase tracking-wide">{est.label}</span>
