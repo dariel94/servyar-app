@@ -39,7 +39,7 @@ export default function ClienteDetailPage() {
   return (
     <div>
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/clientes" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -52,7 +52,7 @@ export default function ClienteDetailPage() {
       </div>
 
       {/* Header */}
-      <div className="bg-white px-4 py-5 flex items-center gap-4 border-b border-stone-100">
+      <div className="bg-white px-4 lg:px-8 py-5 flex items-center gap-4 border-b border-stone-100">
         <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
           <Building2 size={24} strokeWidth={1.5} />
         </div>
@@ -84,7 +84,7 @@ export default function ClienteDetailPage() {
       </div>
 
       {/* Contenido */}
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
 
         {/* ── Información ── */}
         {tab === 'info' && (

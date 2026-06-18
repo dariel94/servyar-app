@@ -40,7 +40,7 @@ export default function DepositoPage() {
   ]
 
   return (
-    <div className="px-4 py-5 space-y-6">
+    <div className="px-4 lg:px-8 py-5 lg:py-8 space-y-6 max-w-4xl">
       <div className="pt-1">
         <h1 className="text-2xl font-bold text-slate-800">Depósito</h1>
         <p className="text-sm text-slate-400 mt-0.5">Máquinas, materiales y pedidos</p>

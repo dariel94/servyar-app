@@ -47,7 +47,7 @@ export default function ServicioDetailPage() {
   return (
     <div>
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/servicios" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -60,7 +60,7 @@ export default function ServicioDetailPage() {
       </div>
 
       {/* Header */}
-      <div className="bg-white px-4 py-5 border-b border-stone-100">
+      <div className="bg-white px-4 lg:px-8 py-5 border-b border-stone-100">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-base font-bold text-slate-800">{servicio.nombre}</h1>
@@ -118,7 +118,7 @@ export default function ServicioDetailPage() {
       </div>
 
       {/* Contenido */}
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
         {tab === 'info' && (
           <>
             {/* General */}

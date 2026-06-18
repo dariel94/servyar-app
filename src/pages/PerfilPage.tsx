@@ -79,7 +79,7 @@ function MisDatos({ empleado }: { empleado: Empleado }) {
   ]
 
   return (
-    <div className="px-4 py-4 space-y-4">
+    <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
       {secciones.map(({ title, rows }) => (
         <div key={title}>
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">{title}</p>

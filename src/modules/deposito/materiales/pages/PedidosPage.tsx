@@ -21,7 +21,7 @@ export default function PedidosPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/deposito" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -51,7 +51,8 @@ export default function PedidosPage() {
         </div>
       )}
 
-      <div className="divide-y divide-stone-100">
+      {/* Mobile cards */}
+      <div className="lg:hidden divide-y divide-stone-100">
         {pedidos.map(p => {
           const est = estadoConfig[p.estado]
           return (
@@ -77,6 +78,53 @@ export default function PedidosPage() {
           )
         })}
       </div>
+
+      {/* Desktop table */}
+      {pedidos.length > 0 && (
+        <div className="hidden lg:block">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-stone-100 bg-stone-50">
+                <th className="text-left text-xs font-medium text-slate-500 px-8 py-3">Pedido</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Solicitante</th>
+                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Ítems</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Observaciones</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3 pr-8">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {pedidos.map(p => {
+                const est = estadoConfig[p.estado]
+                const itemCount = p.items?.length ?? 0
+                return (
+                  <tr key={p.id} className="bg-white hover:bg-stone-50 transition-colors cursor-pointer"
+                    onClick={() => window.location.href = `/deposito/pedidos/${p.id}`}>
+                    <td className="px-8 py-3.5">
+                      <p className="text-sm font-semibold text-slate-800">
+                        #{p.id.slice(-6).toUpperCase()}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-slate-600">
+                      {p.solicitante_nombre || <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-slate-600 text-right">
+                      {itemCount > 0 ? itemCount : <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-slate-400 italic max-w-[280px] truncate">
+                      {p.observaciones || <span className="not-italic text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 pr-8">
+                      <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${est.style}`}>
+                        {est.label}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

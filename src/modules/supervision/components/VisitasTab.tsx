@@ -53,7 +53,8 @@ function VisitasList({ onNew }: { onNew: () => void }) {
       {/* FAB */}
       <button
         onClick={onNew}
-        className="fixed bottom-20 right-4 w-14 h-14 bg-teal-600 text-white rounded-full shadow-lg shadow-teal-900/20 flex items-center justify-center active:bg-teal-700 transition-colors z-20"
+        className="fixed bottom-6 right-6 w-14 h-14 bg-teal-600 text-white rounded-full flex items-center justify-center hover:bg-teal-700 active:bg-teal-700 transition-colors z-20"
+        style={{ boxShadow: '0 8px 20px rgba(15,118,110,.3)' }}
         aria-label="Nueva visita"
       >
         <Plus size={24} />
@@ -195,14 +196,14 @@ function NuevaVisitaForm({ onBack }: { onBack: () => void }) {
   return (
     <div>
       {/* Header */}
-      <div className="sticky top-0 bg-white border-b border-stone-200 px-4 py-3 z-10 flex items-center gap-3">
+      <div className="sticky top-0 bg-white border-b border-stone-200 px-4 lg:px-8 py-3 z-10 flex items-center gap-3">
         <button onClick={onBack} className="p-1 -ml-1 text-slate-400 active:text-slate-600">
           <X size={20} />
         </button>
         <p className="font-semibold text-slate-800">Nueva visita</p>
       </div>
 
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
 
         {/* Servicio */}
         <div>

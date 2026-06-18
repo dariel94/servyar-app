@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --header-h: 86px; /* AppShell: branding row ~50px + nav row ~36px */
+  --header-h: 56px;  /* branding row solamente (desktop); mobile agrega la nav row */
+  --sidebar-w: 240px;
 }
 
-/* Prevent iOS Safari from zooming in on form inputs (font-size < 16px triggers zoom) */
 input, select, textarea {
   font-size: 16px;
 }
@@ -32,7 +32,7 @@ body {
 }
 
 #root {
-  min-height: 100svh;
+  height: 100svh;
   display: flex;
   flex-direction: column;
 }

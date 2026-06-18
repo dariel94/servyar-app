@@ -2,6 +2,7 @@ import { Bell, Briefcase, Building2, CalendarCheck, ClipboardCheck, FileText, Ho
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useAlertas } from '../../modules/alertas/hooks/useAlertas'
+import Sidebar from './Sidebar'
 
 const NAV_BASE = [
   { to: '/',             label: 'Inicio',       Icon: Home,           end: true  },
@@ -73,22 +74,34 @@ export default function AppShell() {
   )
 
   return (
-    <div className="flex flex-col min-h-svh bg-stone-50">
-      <header className="bg-slate-900 text-white sticky top-0 z-20">
-        {/* Branding + usuario */}
-        <div className="px-4 py-2.5 flex items-center justify-between gap-3 border-b border-slate-800">
-          <span className="shrink-0 font-bold text-sm tracking-tight">Servyar SA</span>
+    <div className="flex flex-col h-svh bg-stone-50">
+
+      {/* ── Header ──────────────────────────────────────────────────── */}
+      <header className="shrink-0 bg-slate-900 text-white z-30">
+
+        {/* Branding row — siempre visible */}
+        <div className="px-4 lg:px-6 h-14 flex items-center justify-between gap-3 border-b border-slate-800">
+          <span className="shrink-0 font-bold text-[17px] tracking-tight">Servyar SA</span>
+
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs text-slate-200 font-medium truncate max-w-35">
+            {/* Nombre del usuario — visible solo en desktop */}
+            <span className="hidden lg:block text-sm text-slate-300 font-medium truncate max-w-40">
               {userName}
             </span>
+            {/* Nombre del usuario — versión compacta mobile */}
+            <span className="lg:hidden text-xs text-slate-200 font-medium truncate max-w-32">
+              {userName}
+            </span>
+
             <div
               title={userName}
-              className="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold tracking-wide select-none shrink-0"
+              className="w-7 h-7 rounded-full bg-teal-700 flex items-center justify-center text-[11px] font-bold tracking-wide select-none shrink-0"
             >
               {initials}
             </div>
+
             {rol !== 'operario' && <AlertaBell />}
+
             <button
               onClick={logout}
               aria-label="Cerrar sesión"
@@ -99,8 +112,8 @@ export default function AppShell() {
           </div>
         </div>
 
-        {/* Navegación */}
-        <div className="relative">
+        {/* Nav tabs — solo mobile (lg: oculto porque usa el sidebar) */}
+        <div className="relative lg:hidden">
           <nav className="flex overflow-x-auto scrollbar-hide">
             {navItems.map(({ to, label, Icon, end }) => (
               <NavLink
@@ -124,9 +137,14 @@ export default function AppShell() {
         </div>
       </header>
 
-      <main className="flex-1">
-        <Outlet />
-      </main>
+      {/* ── Body (sidebar + contenido) ──────────────────────────────── */}
+      <div className="flex flex-1 min-h-0">
+        <Sidebar navItems={navItems} />
+
+        <main className="flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

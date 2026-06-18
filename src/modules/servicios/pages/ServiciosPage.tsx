@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Plus, Briefcase } from 'lucide-react'
+import { Search, Plus, Briefcase, ChevronRight, MapPin, RefreshCw, Clock, Users } from 'lucide-react'
 import { useServicios } from '../hooks/useServicios'
 import ServicioCard from '../components/ServicioCard'
 import type { EstadoServicio } from '../types'
@@ -8,6 +8,7 @@ import { useAllAsignacionesActivas, useAsignacionesByEmpleado } from '../../asig
 import { useEmpleados } from '../../personal/hooks/useEmpleados'
 import { useEmpleadoByUsuario } from '../../personal/hooks/useEmpleados'
 import { useAuth } from '../../../hooks/useAuth'
+import { formatDateShort } from '../../../utils/format'
 
 type Filtro = 'todos' | EstadoServicio
 
@@ -17,6 +18,15 @@ const filtros: { key: Filtro; label: string }[] = [
   { key: 'suspendido', label: 'Suspendidos' },
   { key: 'finalizado', label: 'Finalizados' },
 ]
+
+const estadoStyle: Record<string, string> = {
+  activo:     'bg-emerald-50 text-emerald-700 border-emerald-200',
+  suspendido: 'bg-amber-50 text-amber-700 border-amber-200',
+  finalizado: 'bg-slate-100 text-slate-500 border-slate-200',
+}
+const estadoLabel: Record<string, string> = {
+  activo: 'Activo', suspendido: 'Suspendido', finalizado: 'Finalizado',
+}
 
 // ── Vista para operario: solo sus servicios asignados ────────────────────────
 function ServiciosOperario() {
@@ -68,9 +78,7 @@ function ServiciosOperario() {
 // ── Vista para admin/supervisor/gerencia ─────────────────────────────────────
 export default function ServiciosPage() {
   const { rol } = useAuth()
-
   if (rol === 'operario') return <ServiciosOperario />
-
   return <ServiciosAdminPage />
 }
 
@@ -81,7 +89,6 @@ function ServiciosAdminPage() {
   const { data: asignacionesActivas = [] }    = useAllAsignacionesActivas()
   const { data: empleados = [] }              = useEmpleados()
 
-  // Conteo directo: no depende de que el lookup de empleados funcione
   const asignadosPorServicio = useMemo(() => {
     const map: Record<string, number> = {}
     for (const asig of asignacionesActivas) {
@@ -90,7 +97,6 @@ function ServiciosAdminPage() {
     return map
   }, [asignacionesActivas])
 
-  // Nombres para mostrar (puede ser parcial si empleados aún no cargó)
   const operariosPorServicio = useMemo(() => {
     const map: Record<string, string[]> = {}
     for (const asig of asignacionesActivas) {
@@ -112,39 +118,40 @@ function ServiciosAdminPage() {
 
   return (
     <div>
-      {/* Búsqueda */}
-      <div className="sticky top-0 bg-white border-b border-stone-200 px-4 py-3 z-10">
-        <div className="relative">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="search"
-            placeholder="Buscar por servicio o cliente…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white"
-          />
+      {/* Búsqueda + filtros */}
+      <div className="sticky top-0 bg-white border-b border-stone-200 z-10">
+        <div className="px-4 lg:px-8 py-3">
+          <div className="relative max-w-xl">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="search"
+              placeholder="Buscar por servicio o cliente…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full pl-9 pr-4 py-2.5 border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white"
+            />
+          </div>
         </div>
-      </div>
 
-      {/* Filtros */}
-      <div className="flex gap-2 px-4 py-3 bg-stone-50 border-b border-stone-100 overflow-x-auto">
-        {filtros.map(f => {
-          const isActive = filtro === f.key
-          return (
-            <button key={f.key} onClick={() => setFiltro(f.key)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
-                isActive ? 'bg-slate-800 text-white border-slate-800 shadow-sm' : 'bg-white text-slate-500 border-stone-200'
-              }`}
-            >
-              {f.label}
-              <span className={`text-xs rounded-full px-1.5 py-0.5 font-semibold leading-none ${
-                isActive ? 'bg-white/15 text-white' : 'bg-stone-100 text-slate-400'
-              }`}>
-                {countFor(f.key)}
-              </span>
-            </button>
-          )
-        })}
+        <div className="flex gap-2 px-4 lg:px-8 pb-3 overflow-x-auto scrollbar-hide">
+          {filtros.map(f => {
+            const isActive = filtro === f.key
+            return (
+              <button key={f.key} onClick={() => setFiltro(f.key)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
+                  isActive ? 'bg-slate-800 text-white border-slate-800 shadow-sm' : 'bg-white text-slate-500 border-stone-200 hover:border-stone-300'
+                }`}
+              >
+                {f.label}
+                <span className={`text-xs rounded-full px-1.5 py-0.5 font-semibold leading-none ${
+                  isActive ? 'bg-white/15 text-white' : 'bg-stone-100 text-slate-400'
+                }`}>
+                  {countFor(f.key)}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {isLoading && <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>}
@@ -159,19 +166,109 @@ function ServiciosAdminPage() {
         </div>
       )}
 
-      {filtered.map(s => (
-        <ServicioCard
-          key={s.id}
-          servicio={s}
-          asignados={asignadosPorServicio[s.id]}
-          operarios={operariosPorServicio[s.id]}
-        />
-      ))}
+      {/* ── Vista mobile: cards ──────────────────────────────────────── */}
+      {!isLoading && !error && filtered.length > 0 && (
+        <>
+          <div className="lg:hidden">
+            {filtered.map(s => (
+              <ServicioCard
+                key={s.id}
+                servicio={s}
+                asignados={asignadosPorServicio[s.id]}
+                operarios={operariosPorServicio[s.id]}
+              />
+            ))}
+          </div>
+
+          {/* ── Vista desktop: tabla ─────────────────────────────────── */}
+          <div className="hidden lg:block">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-stone-200 bg-stone-50">
+                  <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-widest px-8 py-3">Servicio</th>
+                  <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-widest px-4 py-3">Cliente</th>
+                  <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-widest px-4 py-3">Tipo</th>
+                  <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-widest px-4 py-3">Período</th>
+                  <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-widest px-4 py-3">Personal</th>
+                  <th className="text-left text-xs font-semibold text-slate-400 uppercase tracking-widest px-4 py-3">Estado</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(s => {
+                  const asigCnt = asignadosPorServicio[s.id] ?? 0
+                  const planCnt = s.cantidad_personal ?? 0
+                  const desde = formatDateShort(s.fecha_inicio)
+                  const hasta = formatDateShort(s.fecha_fin)
+                  return (
+                    <tr key={s.id} className="border-b border-stone-100 hover:bg-stone-50 transition-colors group">
+                      <td className="px-8 py-3.5">
+                        <Link to={`/servicios/${s.id}`} className="block">
+                          <p className="font-semibold text-slate-800 text-[15px] truncate max-w-52">{s.nombre}</p>
+                          {s.nombre_localizacion && (
+                            <p className="flex items-center gap-1 text-xs text-slate-400 mt-0.5 truncate">
+                              <MapPin size={10} />
+                              {s.nombre_localizacion}
+                            </p>
+                          )}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Link to={`/servicios/${s.id}`} className="block text-slate-600 truncate max-w-44">
+                          {s.nombre_cliente || <span className="text-slate-300">—</span>}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Link to={`/servicios/${s.id}`} className="flex items-center gap-1.5 text-slate-500">
+                          {s.tipo === 'recurrente' ? <RefreshCw size={12} /> : <Clock size={12} />}
+                          {s.tipo === 'recurrente' ? 'Recurrente' : 'Una vez'}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Link to={`/servicios/${s.id}`} className="block text-slate-500 text-xs whitespace-nowrap">
+                          {desde || hasta
+                            ? `${desde ?? ''}${hasta ? ` → ${hasta}` : ''}`
+                            : <span className="text-slate-300">—</span>
+                          }
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Link to={`/servicios/${s.id}`} className="flex items-center gap-1.5">
+                          <Users size={13} className={asigCnt >= planCnt && planCnt > 0 ? 'text-emerald-500' : 'text-slate-400'} />
+                          <span className={`text-sm ${asigCnt >= planCnt && planCnt > 0 ? 'text-emerald-700' : 'text-slate-500'}`}>
+                            {asigCnt}
+                          </span>
+                          {planCnt > 0 && (
+                            <span className="text-xs text-slate-400">/ {planCnt}</span>
+                          )}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Link to={`/servicios/${s.id}`} className="block">
+                          <span className={`inline-flex text-xs px-2.5 py-0.5 rounded-full font-medium border ${estadoStyle[s.estado] ?? estadoStyle.activo}`}>
+                            {estadoLabel[s.estado] ?? s.estado}
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Link to={`/servicios/${s.id}`} className="flex justify-end">
+                          <ChevronRight size={15} className="text-slate-300 group-hover:text-slate-400 transition-colors" />
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       <Link
         to="/servicios/nuevo"
         aria-label="Nuevo servicio"
-        className="fixed bottom-20 right-4 w-14 h-14 bg-teal-600 text-white rounded-full shadow-lg shadow-teal-900/20 flex items-center justify-center active:bg-teal-700 transition-colors"
+        className="fixed bottom-6 right-6 w-14 h-14 bg-teal-600 text-white rounded-full flex items-center justify-center hover:bg-teal-700 active:bg-teal-700 transition-colors"
+        style={{ boxShadow: '0 8px 20px rgba(15,118,110,.3)' }}
       >
         <Plus size={24} />
       </Link>
