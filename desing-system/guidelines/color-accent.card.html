@@ -1,0 +1,29 @@
+<!-- @dsCard group="Colors" viewport="700x150" name="Brand · Accent (Teal)" subtitle="Primary CTA color — teal-600, pressed teal-700" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { margin: 0; padding: 18px; background: var(--bg-page); font-family: var(--font-sans); }
+  .row { display: flex; gap: 10px; }
+  .sw { flex: 1; border-radius: var(--radius-md); border: 1px solid var(--border-hairline); overflow: hidden; }
+  .chip { height: 64px; }
+  .meta { padding: 7px 9px; }
+  .name { font-size: var(--text-xs); font-weight: 600; color: var(--text-primary); }
+  .val { font-size: var(--text-2xs); color: var(--text-muted); margin-top: 1px; }
+  .note { font-size: var(--text-2xs); color: var(--text-muted); margin: 0 0 10px; }
+</style>
+</head>
+<body>
+  <p class="note">Teal is the single accent — CTAs, links, active states, focus rings. Use sparingly against the slate/stone neutrals.</p>
+  <div class="row">
+    <div class="sw"><div class="chip" style="background:var(--teal-50)"></div><div class="meta"><div class="name">teal-50</div><div class="val">#f0fdfa · soft bg</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--teal-100)"></div><div class="meta"><div class="name">teal-100</div><div class="val">#ccfbf1 · soft border</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--teal-400)"></div><div class="meta"><div class="name">teal-400</div><div class="val">#2dd4bf · nav active</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--teal-500)"></div><div class="meta"><div class="name">teal-500</div><div class="val">#14b8a6 · focus ring</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--teal-600)"></div><div class="meta"><div class="name">teal-600</div><div class="val">#0d9488 · primary</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--teal-700)"></div><div class="meta"><div class="name">teal-700</div><div class="val">#0f766e · pressed</div></div></div>
+  </div>
+</body>
+</html>

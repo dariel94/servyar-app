@@ -1,0 +1,33 @@
+/* ============================================================
+   Servyar SA — Base / reset
+   Light, app-shell defaults. Mobile-first.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--lh-normal);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Prevent iOS Safari zoom on focus (inputs must be >= 16px) */
+input, select, textarea { font-size: var(--text-base); }
+
+/* Utility: hide scrollbar on horizontal chip/tab rails */
+.scrollbar-hide { scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* Specimen-card helpers (used by @dsCard HTML, harmless to consumers) */
+.ds-row   { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.ds-stack { display: flex; flex-direction: column; gap: var(--space-2); }

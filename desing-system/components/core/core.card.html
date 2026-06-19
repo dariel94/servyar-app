@@ -1,0 +1,72 @@
+<!-- @dsCard group="Components" viewport="700x300" name="Core — Button · IconButton · Fab" subtitle="Teal CTA, variants, sizes, icon & floating buttons" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  body { margin: 0; padding: 22px; background: var(--bg-page); }
+  .grid { display: flex; flex-direction: column; gap: 20px; max-width: 640px; }
+  .lbl { font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--ls-wide); text-transform: uppercase; color: var(--text-muted); margin: 0 0 10px; }
+  .frame { position: relative; height: 120px; background: var(--white); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel">
+const { Button, IconButton, Fab } = window.ServyarSADesignSystem_00149d
+function Lc({ name, size = 18, strokeWidth = 1.75, color = 'currentColor' }) {
+  const node = lucide.icons[name]; if (!node) return null
+  const el = lucide.createElement(node)
+  el.setAttribute('width', size); el.setAttribute('height', size); el.setAttribute('stroke-width', strokeWidth)
+  return <span style={{ display: 'inline-flex', color }} dangerouslySetInnerHTML={{ __html: el.outerHTML }} />
+}
+const Row = ({ children }) => <div className="ds-row">{children}</div>
+function App() {
+  return (
+    <div className="grid">
+      <div>
+        <p className="lbl">Variants</p>
+        <Row>
+          <Button variant="primary">Ingresar</Button>
+          <Button variant="secondary">Cancelar</Button>
+          <Button variant="ghost">Ver todas</Button>
+          <Button variant="outline">Editar</Button>
+          <Button variant="danger">Dar de baja</Button>
+        </Row>
+      </div>
+      <div>
+        <p className="lbl">Sizes · with icon · loading · disabled</p>
+        <Row>
+          <Button size="sm">Pequeño</Button>
+          <Button size="md" icon={<Lc name="Plus" size={16} />}>Nuevo</Button>
+          <Button size="lg">Grande</Button>
+          <Button loading>Guardando…</Button>
+          <Button disabled>Deshabilitado</Button>
+        </Row>
+      </div>
+      <div>
+        <p className="lbl">IconButton · Fab</p>
+        <div className="frame">
+          <div className="ds-row" style={{ padding: 14 }}>
+            <IconButton icon={<Lc name="ArrowLeft" size={20} />} tone="accent" ariaLabel="Volver" />
+            <IconButton icon={<Lc name="Pencil" size={18} />} tone="accent" ariaLabel="Editar" />
+            <IconButton icon={<Lc name="Bell" size={17} />} tone="subtle" ariaLabel="Alertas" />
+            <IconButton icon={<Lc name="LogOut" size={17} />} tone="filled" ariaLabel="Salir" />
+          </div>
+          <Fab icon={<Lc name="Plus" size={24} color="#fff" />} ariaLabel="Agregar" style={{ bottom: 16 }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />)
+</script>
+</body>
+</html>

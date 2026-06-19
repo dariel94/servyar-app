@@ -1,0 +1,30 @@
+<!-- @dsCard group="Colors" viewport="700x170" name="Chrome · Neutrals (Slate)" subtitle="Header bar, text hierarchy, chevrons" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { margin: 0; padding: 18px; background: var(--bg-page); font-family: var(--font-sans); }
+  .row { display: flex; gap: 8px; }
+  .sw { flex: 1; border-radius: var(--radius-md); border: 1px solid var(--border-hairline); overflow: hidden; }
+  .chip { height: 56px; }
+  .meta { padding: 6px 8px; }
+  .name { font-size: var(--text-2xs); font-weight: 600; color: var(--text-primary); }
+  .val { font-size: var(--text-2xs); color: var(--text-muted); margin-top: 1px; }
+  .note { font-size: var(--text-2xs); color: var(--text-muted); margin: 0 0 10px; }
+</style>
+</head>
+<body>
+  <p class="note">Slate carries the dark app chrome (header / login bg = slate-900) and the full text hierarchy.</p>
+  <div class="row">
+    <div class="sw"><div class="chip" style="background:var(--slate-900)"></div><div class="meta"><div class="name">slate-900</div><div class="val">chrome / login</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--slate-800)"></div><div class="meta"><div class="name">slate-800</div><div class="val">text primary</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--slate-700)"></div><div class="meta"><div class="name">slate-700</div><div class="val">icon tiles</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--slate-500)"></div><div class="meta"><div class="name">slate-500</div><div class="val">text secondary</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--slate-400)"></div><div class="meta"><div class="name">slate-400</div><div class="val">text muted</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--slate-300)"></div><div class="meta"><div class="name">slate-300</div><div class="val">chevrons</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--slate-100)"></div><div class="meta"><div class="name">slate-100</div><div class="val">neutral fill</div></div></div>
+  </div>
+</body>
+</html>

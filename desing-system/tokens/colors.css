@@ -1,0 +1,82 @@
+/* ============================================================
+   Servyar SA — Color tokens
+   Derived from the app's Tailwind palette:
+   slate-900 chrome · teal-600 accent · stone-50 page · stone borders
+   ============================================================ */
+
+:root {
+  /* ---- Brand / accent (teal) ---- */
+  --teal-50:  #f0fdfa;
+  --teal-100: #ccfbf1;
+  --teal-400: #2dd4bf;
+  --teal-500: #14b8a6;
+  --teal-600: #0d9488;  /* primary CTA */
+  --teal-700: #0f766e;  /* active / pressed */
+
+  /* ---- Chrome / neutrals (slate) ---- */
+  --slate-900: #0f172a;  /* header bar, login bg */
+  --slate-800: #1e293b;  /* primary text, active filter chip */
+  --slate-700: #334155;
+  --slate-600: #475569;
+  --slate-500: #64748b;  /* secondary text */
+  --slate-400: #94a3b8;  /* tertiary / muted text, icons */
+  --slate-300: #cbd5e1;  /* chevrons, empty-state glyphs */
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+
+  /* ---- Surfaces (stone) ---- */
+  --stone-50:  #fafaf9;  /* page background */
+  --stone-100: #f5f5f4;  /* hairline borders, divide lines */
+  --stone-200: #e7e5e4;  /* input / card borders */
+  --white:     #ffffff;  /* cards, sheets, nav */
+
+  /* ---- Status / semantic ---- */
+  --emerald-50:  #ecfdf5;  --emerald-100: #d1fae5;
+  --emerald-200: #a7f3d0;  --emerald-600: #059669;  --emerald-700: #047857;
+  --amber-50:  #fffbeb;  --amber-100: #fef3c7;
+  --amber-200: #fde68a;  --amber-500: #f59e0b;  --amber-600: #d97706;  --amber-700: #b45309;
+  --red-50:  #fef2f2;  --red-100: #fee2e2;
+  --red-200: #fecaca;  --red-500: #ef4444;  --red-600: #dc2626;  --red-700: #b91c1c;
+  --blue-50: #eff6ff;  --blue-100: #dbeafe;  --blue-200: #bfdbfe;  --blue-600: #2563eb;  --blue-800: #1e40af;
+
+  /* ---- Module accent set (home dashboard tiles) ---- */
+  --accent-violet: #8b5cf6;
+  --accent-indigo: #6366f1;
+  --accent-orange: #f97316;
+  --accent-rose:   #be123c;
+
+  /* ============================================================
+     Semantic aliases — prefer these in components
+     ============================================================ */
+  --bg-page:        var(--stone-50);
+  --bg-chrome:      var(--slate-900);   /* top header bar */
+  --surface:        var(--white);
+  --surface-sunken: var(--stone-50);
+
+  --text-primary:   var(--slate-800);
+  --text-secondary: var(--slate-500);
+  --text-muted:     var(--slate-400);
+  --text-faint:     var(--slate-300);
+  --text-on-chrome: var(--white);
+  --text-on-accent: var(--white);
+
+  --accent:         var(--teal-600);
+  --accent-hover:   var(--teal-700);
+  --accent-soft-bg: var(--teal-50);
+  --accent-soft-fg: var(--teal-700);
+  --accent-soft-bd: var(--teal-100);
+  --accent-ring:    var(--teal-500);
+
+  --border:         var(--stone-200);
+  --border-hairline:var(--stone-100);
+  --divider:        var(--stone-100);
+
+  --focus-ring:     var(--teal-500);
+
+  /* status: foreground / background / border per state */
+  --ok-bg:   var(--emerald-50);  --ok-fg:   var(--emerald-700);  --ok-bd:  var(--emerald-200);
+  --warn-bg: var(--amber-50);    --warn-fg: var(--amber-700);    --warn-bd: var(--amber-200);
+  --off-bg:  var(--slate-100);   --off-fg:  var(--slate-500);    --off-bd: var(--slate-200);
+  --crit-bg: var(--red-50);      --crit-fg: var(--red-700);      --crit-bd: var(--red-200);
+  --info-bg: var(--blue-50);     --info-fg: var(--blue-800);     --info-bd: var(--blue-200);
+}
