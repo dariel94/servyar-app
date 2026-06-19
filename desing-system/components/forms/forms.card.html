@@ -1,0 +1,54 @@
+<!-- @dsCard group="Components" viewport="700x250" name="Forms — Input · SearchInput" subtitle="Labelled fields and list search" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  body { margin: 0; padding: 22px; background: var(--bg-page); }
+  .wrap { max-width: 640px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+  .lbl { font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--ls-wide); text-transform: uppercase; color: var(--text-muted); margin: 0 0 10px; }
+  .span2 { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel">
+const { Input, SearchInput } = window.ServyarSADesignSystem_00149d
+function Lc({ name, size = 15 }) {
+  const node = lucide.icons[name]; if (!node) return null
+  const el = lucide.createElement(node); el.setAttribute('width', size); el.setAttribute('height', size)
+  return <span style={{ display: 'inline-flex' }} dangerouslySetInnerHTML={{ __html: el.outerHTML }} />
+}
+function App() {
+  return (
+    <div className="wrap">
+      <div className="span2">
+        <p className="lbl">Búsqueda (sticky en listas)</p>
+        <SearchInput placeholder="Buscar por nombre o DNI…" />
+      </div>
+      <div>
+        <Input label="Email" type="email" placeholder="usuario@servyar.com" />
+      </div>
+      <div>
+        <Input label="Contraseña" type="password" defaultValue="secreto12" trailing={<Lc name="Eye" />} />
+      </div>
+      <div>
+        <Input label="Categoría" defaultValue="B" />
+      </div>
+      <div>
+        <Input label="DNI" defaultValue="32145678" error="Ya existe un empleado con ese DNI" />
+      </div>
+    </div>
+  )
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />)
+</script>
+</body>
+</html>

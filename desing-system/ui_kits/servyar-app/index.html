@@ -1,0 +1,39 @@
+<!-- @dsCard group="Servyar app" viewport="390x760" name="Servyar app — mobile" subtitle="Interactive PWA: login → home → personal → legajo → servicios" -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Servyar SA — App</title>
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  body { margin: 0; background: #e7e5e4; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+  /* phone frame */
+  .phone {
+    width: 390px;
+    height: 760px;
+    background: var(--stone-50);
+    overflow: hidden;
+    position: relative;
+  }
+  @media (min-width: 440px) {
+    body { padding: 24px 0; }
+    .phone { border-radius: 28px; box-shadow: 0 24px 60px rgba(15,23,42,0.22); height: 780px; }
+  }
+  @media (max-width: 439px) {
+    body { background: var(--stone-50); }
+    .phone { width: 100vw; height: 100vh; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel" src="lib.jsx" data-presets="react"></script>
+<script type="text/babel" src="screens.jsx" data-presets="react"></script>
+</body>
+</html>

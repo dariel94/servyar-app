@@ -1,0 +1,8 @@
+/* ============================================================
+   Servyar SA — Webfonts
+   The app loads Inter from Google Fonts (index.html). We mirror
+   that here via the Google Fonts CSS so consumers get the family
+   with no local binaries to ship.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');

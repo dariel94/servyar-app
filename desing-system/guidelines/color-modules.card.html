@@ -1,0 +1,30 @@
+<!-- @dsCard group="Colors" viewport="700x140" name="Module accents" subtitle="Dashboard tile icon colors" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { margin: 0; padding: 18px; background: var(--bg-page); font-family: var(--font-sans); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 72px; }
+  .tile { width: 40px; height: 40px; border-radius: var(--radius-md); }
+  .name { font-size: var(--text-2xs); color: var(--text-secondary); font-weight: 500; }
+  .note { font-size: var(--text-2xs); color: var(--text-muted); margin: 0 0 12px; }
+</style>
+</head>
+<body>
+  <p class="note">Each home module keeps a fixed icon-tile color so the dashboard is scannable. White glyph on a saturated square.</p>
+  <div class="row">
+    <div class="cell"><div class="tile" style="background:var(--teal-500)"></div><div class="name">Personal</div></div>
+    <div class="cell"><div class="tile" style="background:var(--accent-violet)"></div><div class="name">Servicios</div></div>
+    <div class="cell"><div class="tile" style="background:var(--amber-600)"></div><div class="name">Control</div></div>
+    <div class="cell"><div class="tile" style="background:var(--slate-700)"></div><div class="name">Clientes</div></div>
+    <div class="cell"><div class="tile" style="background:var(--slate-600)"></div><div class="name">Depósito</div></div>
+    <div class="cell"><div class="tile" style="background:var(--accent-orange)"></div><div class="name">Operativos</div></div>
+    <div class="cell"><div class="tile" style="background:var(--accent-indigo)"></div><div class="name">Presup.</div></div>
+    <div class="cell"><div class="tile" style="background:var(--teal-600)"></div><div class="name">Asistencia</div></div>
+    <div class="cell"><div class="tile" style="background:var(--accent-rose)"></div><div class="name">Usuarios</div></div>
+  </div>
+</body>
+</html>

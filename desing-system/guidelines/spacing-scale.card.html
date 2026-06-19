@@ -1,0 +1,26 @@
+<!-- @dsCard group="Spacing" viewport="700x170" name="Spacing scale" subtitle="4px base — gutters, gaps, padding" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { margin: 0; padding: 20px 22px; background: var(--white); font-family: var(--font-sans); }
+  .row { display: flex; align-items: center; gap: 14px; padding: 5px 0; }
+  .bar { height: 14px; background: var(--teal-500); border-radius: 3px; }
+  .tag { width: 130px; flex-shrink: 0; font-size: var(--text-2xs); color: var(--text-secondary); }
+  .tag b { color: var(--text-primary); font-weight: 600; }
+  .note { font-size: var(--text-2xs); color: var(--text-muted); margin: 0 0 10px; }
+</style>
+</head>
+<body>
+  <p class="note">4px base grid. Screen gutter is <b>16px</b> (space-4); cards pad 12–16px; rows gap 8–14px.</p>
+  <div class="row"><div class="tag"><b>1</b> · 4px</div><div class="bar" style="width:4px"></div></div>
+  <div class="row"><div class="tag"><b>2</b> · 8px · row gap</div><div class="bar" style="width:8px"></div></div>
+  <div class="row"><div class="tag"><b>3</b> · 12px · card pad</div><div class="bar" style="width:12px"></div></div>
+  <div class="row"><div class="tag"><b>4</b> · 16px · gutter</div><div class="bar" style="width:16px"></div></div>
+  <div class="row"><div class="tag"><b>5</b> · 20px</div><div class="bar" style="width:20px"></div></div>
+  <div class="row"><div class="tag"><b>6</b> · 24px · section</div><div class="bar" style="width:24px"></div></div>
+  <div class="row"><div class="tag"><b>8</b> · 32px</div><div class="bar" style="width:32px"></div></div>
+</body>
+</html>

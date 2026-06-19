@@ -1,0 +1,27 @@
+<!-- @dsCard group="Colors" viewport="700x150" name="Surfaces (Stone)" subtitle="Page background, cards, hairline borders" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { margin: 0; padding: 18px; background: var(--bg-page); font-family: var(--font-sans); }
+  .row { display: flex; gap: 10px; }
+  .sw { flex: 1; border-radius: var(--radius-md); border: 1px solid var(--border-hairline); overflow: hidden; }
+  .chip { height: 60px; }
+  .meta { padding: 7px 9px; }
+  .name { font-size: var(--text-xs); font-weight: 600; color: var(--text-primary); }
+  .val { font-size: var(--text-2xs); color: var(--text-muted); margin-top: 1px; }
+  .note { font-size: var(--text-2xs); color: var(--text-muted); margin: 0 0 10px; }
+</style>
+</head>
+<body>
+  <p class="note">Warm stone neutrals separate page from surface. Page is stone-50; cards are pure white; borders are stone hairlines.</p>
+  <div class="row">
+    <div class="sw"><div class="chip" style="background:var(--white)"></div><div class="meta"><div class="name">white</div><div class="val">#ffffff · cards / nav</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--stone-50)"></div><div class="meta"><div class="name">stone-50</div><div class="val">#fafaf9 · page bg</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--stone-100)"></div><div class="meta"><div class="name">stone-100</div><div class="val">#f5f5f4 · hairline</div></div></div>
+    <div class="sw"><div class="chip" style="background:var(--stone-200)"></div><div class="meta"><div class="name">stone-200</div><div class="val">#e7e5e4 · card border</div></div></div>
+  </div>
+</body>
+</html>

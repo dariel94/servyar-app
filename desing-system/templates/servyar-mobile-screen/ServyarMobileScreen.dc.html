@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="Servyar mobile screen" description="Servyar SA app screen shell — slate header, search + filter rail, employee list, FAB and bottom nav. Edit rows and labels to build any module." -->
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="./ds-base.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<style>
+  body { margin: 0; background: #e7e5e4; }
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;justify-content:center;align-items:flex-start;font-family:'Inter',system-ui,sans-serif;">
+  <div style="width:390px;min-height:760px;background:#fafaf9;display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,0.18);">
+
+    <!-- Chrome: slate header -->
+    <header style="background:#0f172a;color:#fff;position:sticky;top:0;z-index:20;">
+      <div style="padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #1e293b;">
+        <span style="font-weight:700;font-size:14px;letter-spacing:-0.02em;">Servyar SA</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:12px;color:#e2e8f0;font-weight:500;">Lucía Molina</span>
+          <span style="width:24px;height:24px;border-radius:9999px;background:#334155;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">LM</span>
+          <i data-lucide="bell" style="width:17px;height:17px;color:#94a3b8;"></i>
+          <i data-lucide="log-out" style="width:17px;height:17px;color:#94a3b8;"></i>
+        </div>
+      </div>
+      <nav style="display:flex;overflow-x:auto;scrollbar-width:none;">
+        <button style="display:flex;align-items:center;gap:6px;padding:10px 14px;flex-shrink:0;background:transparent;border:none;border-bottom:2px solid #2dd4bf;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;font-family:inherit;"><i data-lucide="users" style="width:14px;height:14px;"></i>Personal</button>
+        <button style="display:flex;align-items:center;gap:6px;padding:10px 14px;flex-shrink:0;background:transparent;border:none;border-bottom:2px solid transparent;color:#94a3b8;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;font-family:inherit;"><i data-lucide="building-2" style="width:14px;height:14px;"></i>Clientes</button>
+        <button style="display:flex;align-items:center;gap:6px;padding:10px 14px;flex-shrink:0;background:transparent;border:none;border-bottom:2px solid transparent;color:#94a3b8;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;font-family:inherit;"><i data-lucide="briefcase" style="width:14px;height:14px;"></i>Servicios</button>
+        <button style="display:flex;align-items:center;gap:6px;padding:10px 14px;flex-shrink:0;background:transparent;border:none;border-bottom:2px solid transparent;color:#94a3b8;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;font-family:inherit;"><i data-lucide="warehouse" style="width:14px;height:14px;"></i>Depósito</button>
+      </nav>
+    </header>
+
+    <!-- Search bar -->
+    <div style="background:#fff;border-bottom:1px solid #e7e5e4;padding:12px 16px;">
+      <div style="position:relative;display:flex;align-items:center;">
+        <i data-lucide="search" style="position:absolute;left:12px;width:15px;height:15px;color:#94a3b8;"></i>
+        <input placeholder="Buscar por nombre o DNI…" style="width:100%;padding:10px 16px 10px 36px;font-size:16px;font-family:inherit;color:#1e293b;background:#fff;border:1px solid #e7e5e4;border-radius:12px;outline:none;box-sizing:border-box;" />
+      </div>
+    </div>
+
+    <!-- Filter rail -->
+    <div style="display:flex;gap:8px;padding:12px 16px;background:#fafaf9;border-bottom:1px solid #f5f5f4;overflow-x:auto;scrollbar-width:none;">
+      <button style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;flex-shrink:0;white-space:nowrap;font-size:12px;font-weight:500;border-radius:9999px;cursor:pointer;background:#1e293b;color:#fff;border:1px solid #1e293b;font-family:inherit;">Todos <span style="font-size:12px;font-weight:600;padding:2px 6px;border-radius:9999px;background:rgba(255,255,255,0.15);color:#fff;">48</span></button>
+      <button style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;flex-shrink:0;white-space:nowrap;font-size:12px;font-weight:500;border-radius:9999px;cursor:pointer;background:#fff;color:#64748b;border:1px solid #e7e5e4;font-family:inherit;">Activos <span style="font-size:12px;font-weight:600;padding:2px 6px;border-radius:9999px;background:#f5f5f4;color:#94a3b8;">41</span></button>
+      <button style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;flex-shrink:0;white-space:nowrap;font-size:12px;font-weight:500;border-radius:9999px;cursor:pointer;background:#fff;color:#64748b;border:1px solid #e7e5e4;font-family:inherit;">Suspendidos <span style="font-size:12px;font-weight:600;padding:2px 6px;border-radius:9999px;background:#f5f5f4;color:#94a3b8;">5</span></button>
+    </div>
+
+    <!-- Employee list -->
+    <main style="flex:1;background:#fafaf9;">
+      <a style="display:flex;align-items:center;gap:14px;padding:16px;background:#fff;border-bottom:1px solid #f5f5f4;text-decoration:none;color:inherit;cursor:pointer;">
+        <span style="width:44px;height:44px;border-radius:9999px;background:#f0fdfa;color:#0f766e;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:inset 0 0 0 1px #ccfbf1;">GP</span>
+        <span style="flex:1;min-width:0;">
+          <span style="display:block;font-size:15px;font-weight:600;color:#1e293b;">Pérez, Gabriel</span>
+          <span style="display:block;font-size:12px;color:#64748b;margin-top:2px;">Operario de limpieza</span>
+          <span style="display:block;font-size:12px;color:#94a3b8;margin-top:2px;font-weight:500;">#1042 · Categoría B · 12/03/24</span>
+        </span>
+        <span style="font-size:12px;font-weight:500;padding:2px 9px;border-radius:9999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">Activo</span>
+        <i data-lucide="chevron-right" style="width:15px;height:15px;color:#cbd5e1;flex-shrink:0;"></i>
+      </a>
+      <a style="display:flex;align-items:center;gap:14px;padding:16px;background:#fff;border-bottom:1px solid #f5f5f4;text-decoration:none;color:inherit;cursor:pointer;">
+        <span style="width:44px;height:44px;border-radius:9999px;background:#f0fdfa;color:#0f766e;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:inset 0 0 0 1px #ccfbf1;">LM</span>
+        <span style="flex:1;min-width:0;">
+          <span style="display:block;font-size:15px;font-weight:600;color:#1e293b;">Molina, Lucía</span>
+          <span style="display:block;font-size:12px;color:#64748b;margin-top:2px;">Supervisora</span>
+          <span style="display:block;font-size:12px;color:#94a3b8;margin-top:2px;font-weight:500;">#0871 · Categoría A · 04/09/22</span>
+        </span>
+        <span style="font-size:12px;font-weight:500;padding:2px 9px;border-radius:9999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">Activo</span>
+        <i data-lucide="chevron-right" style="width:15px;height:15px;color:#cbd5e1;flex-shrink:0;"></i>
+      </a>
+      <a style="display:flex;align-items:center;gap:14px;padding:16px;background:#fff;border-bottom:1px solid #f5f5f4;text-decoration:none;color:inherit;cursor:pointer;">
+        <span style="width:44px;height:44px;border-radius:9999px;background:#f0fdfa;color:#0f766e;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:inset 0 0 0 1px #ccfbf1;">MA</span>
+        <span style="flex:1;min-width:0;">
+          <span style="display:block;font-size:15px;font-weight:600;color:#1e293b;">Acosta, Marina</span>
+          <span style="display:block;font-size:12px;color:#64748b;margin-top:2px;">Operaria de limpieza</span>
+          <span style="display:block;font-size:12px;color:#94a3b8;margin-top:2px;font-weight:500;">#0654 · Categoría C · 17/06/21</span>
+        </span>
+        <span style="font-size:12px;font-weight:500;padding:2px 9px;border-radius:9999px;background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Suspendido</span>
+        <i data-lucide="chevron-right" style="width:15px;height:15px;color:#cbd5e1;flex-shrink:0;"></i>
+      </a>
+    </main>
+
+    <!-- FAB -->
+    <button aria-label="Nuevo empleado" style="position:absolute;bottom:80px;right:16px;width:56px;height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;border:none;background:#0d9488;color:#fff;box-shadow:0 8px 20px rgba(15,118,110,0.3);cursor:pointer;">
+      <i data-lucide="plus" style="width:24px;height:24px;"></i>
+    </button>
+
+    <!-- Bottom nav -->
+    <nav style="position:sticky;bottom:0;background:#fff;border-top:1px solid #e7e5e4;display:flex;z-index:20;">
+      <button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:transparent;border:none;cursor:pointer;color:#94a3b8;font-size:12px;font-weight:500;font-family:inherit;"><i data-lucide="home" style="width:20px;height:20px;"></i>Inicio</button>
+      <button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:transparent;border:none;cursor:pointer;color:#0d9488;font-size:12px;font-weight:500;font-family:inherit;"><i data-lucide="users" style="width:20px;height:20px;"></i>Personal</button>
+      <button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:transparent;border:none;cursor:pointer;color:#94a3b8;font-size:12px;font-weight:500;font-family:inherit;"><i data-lucide="building-2" style="width:20px;height:20px;"></i>Clientes</button>
+      <button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:transparent;border:none;cursor:pointer;color:#94a3b8;font-size:12px;font-weight:500;font-family:inherit;"><i data-lucide="briefcase" style="width:20px;height:20px;"></i>Servicios</button>
+      <button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;background:transparent;border:none;cursor:pointer;color:#94a3b8;font-size:12px;font-weight:500;font-family:inherit;"><i data-lucide="clipboard-check" style="width:20px;height:20px;"></i>Control</button>
+    </nav>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  componentDidMount() {
+    const draw = () => { if (window.lucide) window.lucide.createIcons(); else setTimeout(draw, 60) }
+    draw()
+  }
+}
+</script>
+</body>
+</html>

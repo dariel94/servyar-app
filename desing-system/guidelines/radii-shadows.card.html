@@ -1,0 +1,34 @@
+<!-- @dsCard group="Spacing" viewport="700x160" name="Radii & shadows" subtitle="Corner radii and elevation" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  body { margin: 0; padding: 20px 22px; background: var(--bg-page); font-family: var(--font-sans); }
+  .sec { font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--ls-wide); text-transform: uppercase; color: var(--text-muted); margin: 0 0 10px; }
+  .row { display: flex; gap: 18px; align-items: flex-end; margin-bottom: 18px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .box { width: 56px; height: 44px; background: var(--white); border: 1px solid var(--border); }
+  .name { font-size: var(--text-2xs); color: var(--text-secondary); }
+  .elev { width: 66px; height: 44px; background: var(--white); border-radius: var(--radius-lg); }
+</style>
+</head>
+<body>
+  <p class="sec">Corner radii</p>
+  <div class="row">
+    <div class="cell"><div class="box" style="border-radius:var(--radius-sm)"></div><div class="name">sm · 6</div></div>
+    <div class="cell"><div class="box" style="border-radius:var(--radius-md)"></div><div class="name">md · 8</div></div>
+    <div class="cell"><div class="box" style="border-radius:var(--radius-lg)"></div><div class="name">lg · 12 · cards/inputs</div></div>
+    <div class="cell"><div class="box" style="border-radius:var(--radius-xl)"></div><div class="name">xl · 16 · notif</div></div>
+    <div class="cell"><div class="box" style="border-radius:var(--radius-full);width:44px"></div><div class="name">full · pills/avatars</div></div>
+  </div>
+  <p class="sec">Elevation</p>
+  <div class="row">
+    <div class="cell"><div class="elev" style="box-shadow:var(--shadow-xs)"></div><div class="name">xs</div></div>
+    <div class="cell"><div class="elev" style="box-shadow:var(--shadow-sm)"></div><div class="name">sm · cards</div></div>
+    <div class="cell"><div class="elev" style="box-shadow:var(--shadow-fab);background:var(--accent)"></div><div class="name">fab · teal lift</div></div>
+    <div class="cell"><div class="elev" style="box-shadow:var(--shadow-modal)"></div><div class="name">modal · login</div></div>
+  </div>
+</body>
+</html>
