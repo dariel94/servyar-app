@@ -64,12 +64,12 @@ export default function SupervisionPage() {
   return (
     <div>
       {/* Header */}
-      <div className="bg-white border-b border-stone-100 px-4 pt-4 pb-0">
+      <div className="bg-white border-b border-stone-100 px-4 lg:px-8 pt-4 pb-0">
         <p className="text-xs text-slate-400 capitalize">{hoy}</p>
         <h1 className="text-lg font-bold text-slate-800 mt-0.5 mb-3">Panel de supervisión</h1>
 
         {/* Tabs */}
-        <div className="flex gap-0 border-b border-stone-100 -mx-4 px-4">
+        <div className="flex gap-0 border-b border-stone-100 -mx-4 lg:-mx-8 px-4 lg:px-8">
           {tabs.map(t => (
             <button
               key={t.key}
@@ -138,7 +138,7 @@ function PanelTab() {
   function getServicio(id: string) { return servicios.find(s => s.id === id) }
 
   return (
-    <div className="px-4 py-4 space-y-4">
+    <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">

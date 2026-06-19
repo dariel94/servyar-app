@@ -103,7 +103,7 @@ export default function FichadaPage() {
   return (
     <div>
       {/* Tabs */}
-      <div className="flex bg-white border-b border-stone-200 sticky top-[var(--header-h)] z-10">
+      <div className="flex bg-white border-b border-stone-200 sticky top-0 z-10">
         {([
           ['fichar',       'Fichar',       LogIn],
           ['mis-fichajes', 'Mis fichajes', List],
@@ -219,209 +219,228 @@ function TabFichar({
   const isEntrada   = proximoTipo === 'entrada'
   const puedefichar = !loadingAsig && (asignaciones.length === 0 || !!servicioSeleccionado)
 
-  return (
-    <div className="px-4 py-6 max-w-md mx-auto space-y-5">
-
-      {/* Saludo + fecha */}
-      <div>
-        <p className="text-xs text-slate-400 capitalize">{todayStr()}</p>
-        <h1 className="text-xl font-bold text-slate-800 mt-0.5">
-          Hola, {empleado.nombre} 👋
-        </h1>
-        <p className="text-sm text-slate-500 mt-0.5">{empleado.puesto || 'Operario'}</p>
-      </div>
-
-      {/* Estado actual */}
-      <div className={`rounded-2xl px-4 py-4 flex items-center gap-3 ${
-        ultima?.tipo === 'entrada'
-          ? 'bg-emerald-50 border border-emerald-200'
-          : 'bg-slate-50 border border-slate-200'
-      }`}>
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-          ultima?.tipo === 'entrada' ? 'bg-emerald-100' : 'bg-slate-200'
-        }`}>
-          {ultima?.tipo === 'entrada'
-            ? <LogIn  size={20} className="text-emerald-600" />
-            : <LogOut size={20} className="text-slate-500"  />}
-        </div>
-        <div>
-          <p className="text-sm font-semibold text-slate-800">
-            {loadingUltima ? 'Verificando estado…' :
-              ultima?.tipo === 'entrada' ? 'En servicio' : 'Fuera de servicio'}
-          </p>
-          {ultima && (
-            <p className="text-xs text-slate-500 mt-0.5">
-              Última fichada: {ultima.tipo === 'entrada' ? 'Entrada' : 'Salida'} a las {horaStr(ultima.fecha_hora)}
-              {ultima.expand?.servicio && (
-                <span className="text-slate-400"> · {ultima.expand.servicio.nombre}</span>
-              )}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Selector de servicio */}
-      {!loadingAsig && asignacionesVigentes.length > 1 && (
-        <div>
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
-            ¿En cuál servicio estás?
-          </p>
-          <div className="relative">
-            <select
-              value={servicioId}
-              onChange={e => setServicioId(e.target.value)}
-              className="w-full border border-stone-200 rounded-xl px-3 py-3 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
-            >
-              <option value="">Seleccionar servicio…</option>
-              {asignacionesVigentes.map(a => (
-                <option key={a.id} value={a.servicio}>
-                  {a.expand?.servicio?.nombre ?? a.servicio}
-                  {a.expand?.servicio?.nombre_localizacion ? ` — ${a.expand.servicio.nombre_localizacion}` : ''}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          </div>
-        </div>
-      )}
-
-      {/* Info del servicio seleccionado */}
-      {servicioSeleccionado?.expand?.servicio && (
-        <div className="bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
-          <p className="text-xs font-semibold text-slate-600">
-            {servicioSeleccionado.expand.servicio.nombre}
-          </p>
-          {servicioSeleccionado.expand.servicio.nombre_cliente && (
-            <p className="text-xs text-slate-400 mt-0.5">
-              {servicioSeleccionado.expand.servicio.nombre_cliente}
-            </p>
-          )}
-          {servicioSeleccionado.expand.servicio.nombre_localizacion && (
-            <p className="flex items-center gap-1 text-xs text-slate-400 mt-0.5">
-              <MapPin size={11} />
-              {servicioSeleccionado.expand.servicio.nombre_localizacion}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Sin asignaciones */}
-      {!loadingAsig && asignaciones.length === 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-3">
-          <AlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
-          <p className="text-sm text-amber-700">
-            No tenés servicios asignados actualmente. Contactá a tu supervisor.
-          </p>
-        </div>
-      )}
-
-      {/* Tiene asignaciones pero ninguna vigente hoy */}
-      {!loadingAsig && asignaciones.length > 0 && asignacionesVigentes.length === 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-3">
-          <AlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
-          <p className="text-sm text-amber-700">
-            Ninguno de tus servicios está activo para hoy. Si creés que es un error, contactá a tu supervisor.
-          </p>
-        </div>
-      )}
-
-      {/* Botón principal */}
-      {fichadoOk ? (
-        <div className="flex flex-col items-center gap-3 py-4">
-          <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center">
-            <CheckCircle2 size={36} className="text-teal-500" strokeWidth={1.5} />
-          </div>
-          <div className="text-center">
-            <p className="font-semibold text-slate-800">
-              {fichadoOk.tipo === 'entrada' ? 'Entrada registrada' : 'Salida registrada'}
-            </p>
-            <p className="text-sm text-slate-400 mt-0.5">
-              {new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
-            </p>
-            {fichadoOk.distancia !== undefined && (
-              <p className="flex items-center justify-center gap-1 text-xs text-slate-400 mt-1">
-                <MapPin size={11} />
-                {formatDistancia(fichadoOk.distancia)} del punto de servicio
+  const historialJSX = fichadasHoy && fichadasHoy.length > 0 ? (
+    <div>
+      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
+        Fichadas de hoy
+      </p>
+      <div className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
+        {fichadasHoy.map(f => (
+          <div key={f.id} className="flex items-center gap-3 px-4 py-3">
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+              f.tipo === 'entrada' ? 'bg-emerald-50' : 'bg-slate-100'
+            }`}>
+              {f.tipo === 'entrada'
+                ? <LogIn  size={15} className="text-emerald-600" />
+                : <LogOut size={15} className="text-slate-500"  />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={`text-sm font-medium ${f.tipo === 'entrada' ? 'text-emerald-700' : 'text-slate-700'}`}>
+                {f.tipo === 'entrada' ? 'Entrada' : 'Salida'}
               </p>
-            )}
-          </div>
-          <button onClick={() => setFichadoOk(null)} className="text-sm text-teal-600 font-medium mt-1">
-            Fichar de nuevo
-          </button>
-        </div>
-      ) : (
-        <button
-          onClick={handleFichar}
-          disabled={fichando || loadingUltima || !puedefichar}
-          className={`w-full flex items-center justify-center gap-3 rounded-2xl py-5 font-bold text-base transition-colors disabled:opacity-60 ${
-            isEntrada
-              ? 'bg-teal-600 text-white active:bg-teal-700'
-              : 'bg-slate-800 text-white active:bg-slate-900'
-          }`}
-        >
-          {fichando ? (
-            <><Loader2 size={22} className="animate-spin" /> Obteniendo ubicación…</>
-          ) : (
-            <>
-              {isEntrada ? <LogIn size={22} /> : <LogOut size={22} />}
-              {isEntrada ? 'Fichar Entrada' : 'Fichar Salida'}
-              <MapPin size={16} className="ml-1 opacity-70" />
-            </>
-          )}
-        </button>
-      )}
-
-      {/* Error GPS */}
-      {gpsError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex gap-3">
-          <AlertCircle size={18} className="text-red-400 shrink-0 mt-0.5" />
-          <p className="text-sm text-red-600">{gpsError}</p>
-        </div>
-      )}
-
-      {/* Historial del día */}
-      {fichadasHoy && fichadasHoy.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
-            Fichadas de hoy
-          </p>
-          <div className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
-            {fichadasHoy.map(f => (
-              <div key={f.id} className="flex items-center gap-3 px-4 py-3">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                  f.tipo === 'entrada' ? 'bg-emerald-50' : 'bg-slate-100'
-                }`}>
-                  {f.tipo === 'entrada'
-                    ? <LogIn  size={15} className="text-emerald-600" />
-                    : <LogOut size={15} className="text-slate-500"  />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className={`text-sm font-medium ${f.tipo === 'entrada' ? 'text-emerald-700' : 'text-slate-700'}`}>
-                    {f.tipo === 'entrada' ? 'Entrada' : 'Salida'}
-                  </p>
-                  {f.expand?.servicio && (
-                    <p className="text-xs text-slate-500 mt-0.5 truncate">{f.expand.servicio.nombre}</p>
-                  )}
-                  {f.distancia_metros > 0 && (
-                    <span className="flex items-center gap-1 text-xs text-slate-400">
-                      <MapPin size={11} /> {formatDistancia(f.distancia_metros)} del punto
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="flex items-center gap-1 text-xs text-slate-400">
-                    <Clock size={12} />
-                    {horaStr(f.fecha_hora)}
-                  </div>
-                  {f.latitud && f.longitud && (
-                    <MiniMap lat={f.latitud} lng={f.longitud} />
-                  )}
-                </div>
+              {f.expand?.servicio && (
+                <p className="text-xs text-slate-500 mt-0.5 truncate">{f.expand.servicio.nombre}</p>
+              )}
+              {f.distancia_metros > 0 && (
+                <span className="flex items-center gap-1 text-xs text-slate-400">
+                  <MapPin size={11} /> {formatDistancia(f.distancia_metros)} del punto
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 text-xs text-slate-400">
+                <Clock size={12} />
+                {horaStr(f.fecha_hora)}
               </div>
-            ))}
+              {f.latitud && f.longitud && (
+                <MiniMap lat={f.latitud} lng={f.longitud} />
+              )}
+            </div>
           </div>
+        ))}
+      </div>
+    </div>
+  ) : null
+
+  return (
+    <div className="px-4 lg:px-8 py-6">
+      <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-8 max-w-5xl mx-auto">
+
+        {/* ── Columna izquierda: form de fichar ── */}
+        <div className="space-y-5">
+
+          {/* Saludo + fecha */}
+          <div>
+            <p className="text-xs text-slate-400 capitalize">{todayStr()}</p>
+            <h1 className="text-xl font-bold text-slate-800 mt-0.5">
+              Hola, {empleado.nombre}
+            </h1>
+            <p className="text-sm text-slate-500 mt-0.5">{empleado.puesto || 'Operario'}</p>
+          </div>
+
+          {/* Estado actual */}
+          <div className={`rounded-2xl px-4 py-4 flex items-center gap-3 ${
+            ultima?.tipo === 'entrada'
+              ? 'bg-emerald-50 border border-emerald-200'
+              : 'bg-slate-50 border border-slate-200'
+          }`}>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+              ultima?.tipo === 'entrada' ? 'bg-emerald-100' : 'bg-slate-200'
+            }`}>
+              {ultima?.tipo === 'entrada'
+                ? <LogIn  size={20} className="text-emerald-600" />
+                : <LogOut size={20} className="text-slate-500"  />}
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-slate-800">
+                {loadingUltima ? 'Verificando estado…' :
+                  ultima?.tipo === 'entrada' ? 'En servicio' : 'Fuera de servicio'}
+              </p>
+              {ultima && (
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Última fichada: {ultima.tipo === 'entrada' ? 'Entrada' : 'Salida'} a las {horaStr(ultima.fecha_hora)}
+                  {ultima.expand?.servicio && (
+                    <span className="text-slate-400"> · {ultima.expand.servicio.nombre}</span>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Selector de servicio */}
+          {!loadingAsig && asignacionesVigentes.length > 1 && (
+            <div>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
+                ¿En cuál servicio estás?
+              </p>
+              <div className="relative">
+                <select
+                  value={servicioId}
+                  onChange={e => setServicioId(e.target.value)}
+                  className="w-full border border-stone-200 rounded-xl px-3 py-3 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
+                >
+                  <option value="">Seleccionar servicio…</option>
+                  {asignacionesVigentes.map(a => (
+                    <option key={a.id} value={a.servicio}>
+                      {a.expand?.servicio?.nombre ?? a.servicio}
+                      {a.expand?.servicio?.nombre_localizacion ? ` — ${a.expand.servicio.nombre_localizacion}` : ''}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+            </div>
+          )}
+
+          {/* Info del servicio seleccionado */}
+          {servicioSeleccionado?.expand?.servicio && (
+            <div className="bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
+              <p className="text-xs font-semibold text-slate-600">
+                {servicioSeleccionado.expand.servicio.nombre}
+              </p>
+              {servicioSeleccionado.expand.servicio.nombre_cliente && (
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {servicioSeleccionado.expand.servicio.nombre_cliente}
+                </p>
+              )}
+              {servicioSeleccionado.expand.servicio.nombre_localizacion && (
+                <p className="flex items-center gap-1 text-xs text-slate-400 mt-0.5">
+                  <MapPin size={11} />
+                  {servicioSeleccionado.expand.servicio.nombre_localizacion}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Sin asignaciones */}
+          {!loadingAsig && asignaciones.length === 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-3">
+              <AlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-700">
+                No tenés servicios asignados actualmente. Contactá a tu supervisor.
+              </p>
+            </div>
+          )}
+
+          {/* Tiene asignaciones pero ninguna vigente hoy */}
+          {!loadingAsig && asignaciones.length > 0 && asignacionesVigentes.length === 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-3">
+              <AlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-700">
+                Ninguno de tus servicios está activo para hoy. Si creés que es un error, contactá a tu supervisor.
+              </p>
+            </div>
+          )}
+
+          {/* Botón principal */}
+          {fichadoOk ? (
+            <div className="flex flex-col items-center gap-3 py-4">
+              <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center">
+                <CheckCircle2 size={36} className="text-teal-500" strokeWidth={1.5} />
+              </div>
+              <div className="text-center">
+                <p className="font-semibold text-slate-800">
+                  {fichadoOk.tipo === 'entrada' ? 'Entrada registrada' : 'Salida registrada'}
+                </p>
+                <p className="text-sm text-slate-400 mt-0.5">
+                  {new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+                </p>
+                {fichadoOk.distancia !== undefined && (
+                  <p className="flex items-center justify-center gap-1 text-xs text-slate-400 mt-1">
+                    <MapPin size={11} />
+                    {formatDistancia(fichadoOk.distancia)} del punto de servicio
+                  </p>
+                )}
+              </div>
+              <button onClick={() => setFichadoOk(null)} className="text-sm text-teal-600 font-medium mt-1">
+                Fichar de nuevo
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={handleFichar}
+              disabled={fichando || loadingUltima || !puedefichar}
+              className={`w-full flex items-center justify-center gap-3 rounded-2xl py-5 font-bold text-base transition-colors disabled:opacity-60 ${
+                isEntrada
+                  ? 'bg-teal-600 text-white active:bg-teal-700'
+                  : 'bg-slate-800 text-white active:bg-slate-900'
+              }`}
+            >
+              {fichando ? (
+                <><Loader2 size={22} className="animate-spin" /> Obteniendo ubicación…</>
+              ) : (
+                <>
+                  {isEntrada ? <LogIn size={22} /> : <LogOut size={22} />}
+                  {isEntrada ? 'Fichar Entrada' : 'Fichar Salida'}
+                  <MapPin size={16} className="ml-1 opacity-70" />
+                </>
+              )}
+            </button>
+          )}
+
+          {/* Error GPS */}
+          {gpsError && (
+            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex gap-3">
+              <AlertCircle size={18} className="text-red-400 shrink-0 mt-0.5" />
+              <p className="text-sm text-red-600">{gpsError}</p>
+            </div>
+          )}
+
+          {/* Historial del día — solo mobile */}
+          {historialJSX && <div className="lg:hidden">{historialJSX}</div>}
         </div>
-      )}
+
+        {/* ── Columna derecha: historial del día (solo desktop) ── */}
+        {historialJSX && (
+          <div className="hidden lg:block">{historialJSX}</div>
+        )}
+        {!historialJSX && (
+          <div className="hidden lg:flex flex-col items-center justify-center gap-3 text-slate-300 py-16">
+            <Clock size={36} strokeWidth={1} />
+            <p className="text-sm text-slate-400 text-center">Sin fichadas registradas hoy</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -492,7 +511,7 @@ function TabMisFichajes({
   return (
     <div>
       {/* Filtro de fechas */}
-      <div className="bg-white border-b border-stone-100 px-4 py-3 flex items-center gap-3">
+      <div className="bg-white border-b border-stone-100 px-4 lg:px-8 py-3 flex items-center gap-3 max-w-4xl">
         <div className="flex-1 flex flex-col gap-0.5">
           <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Desde</label>
           <input
@@ -532,7 +551,7 @@ function TabMisFichajes({
       )}
 
       {!isLoading && grouped.length > 0 && (
-        <div className="px-4 py-4 space-y-5">
+        <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-5 max-w-4xl">
           {grouped.map(([dia, items]) => (
             <div key={dia}>
               {/* Cabecera del día */}

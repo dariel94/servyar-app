@@ -60,7 +60,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
 
   const hoy = new Date().toISOString().slice(0, 10)
 
-  // Servicios vigentes hoy (misma lógica que FichadaPage)
   const serviciosHoy = asignaciones.filter(a => {
     const s = a.expand?.servicio
     if (!s) return true
@@ -71,7 +70,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
   })
 
   const enServicio     = ultimaFichada?.tipo === 'entrada'
-  // ID del servicio de la última entrada (puede ser "" si la fichada no tenía servicio)
   const servicioActual = enServicio ? (ultimaFichada?.servicio ?? '') : null
 
   const accesos = [
@@ -81,9 +79,8 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
   ]
 
   return (
-    <div className="px-4 py-5 space-y-6">
+    <div className="px-4 py-5 space-y-6 max-w-lg">
 
-      {/* Saludo */}
       <div className="pt-1">
         <p className="text-sm text-slate-400">{greeting()},</p>
         <h1 className="text-2xl font-bold text-slate-800 mt-0.5">{firstName(user)}</h1>
@@ -92,7 +89,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
         </span>
       </div>
 
-      {/* Servicios asignados hoy */}
       {!loadingAsig && asignaciones.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">
@@ -102,7 +98,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
           </p>
 
           {serviciosHoy.length === 0 ? (
-            /* tiene asignaciones pero ninguna vigente hoy */
             <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3.5">
               <AlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-700">
@@ -112,13 +107,10 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
           ) : (
             <div className="space-y-2">
               {serviciosHoy.map(a => {
-                const svc          = a.expand?.servicio
-                // "En servicio" si:
-                //  - la última fichada es entrada para este servicio específico, O
-                //  - la última fichada es entrada sin servicio asociado (campo vacío → fallback global)
+                const svc  = a.expand?.servicio
                 const esEste = enServicio && (
-                  !servicioActual          // fichada sin servicio → aplica a todos
-                  || servicioActual === a.servicio   // fichada con servicio → solo el que coincide
+                  !servicioActual
+                  || servicioActual === a.servicio
                 )
                 return (
                   <Link
@@ -128,7 +120,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
                       esEste ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-100'
                     }`}
                   >
-                    {/* indicador de estado */}
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       esEste ? 'bg-emerald-100' : 'bg-stone-100'
                     }`}>
@@ -136,8 +127,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
                         ? <LogIn  size={17} className="text-emerald-600" />
                         : <LogOut size={17} className="text-slate-400"   />}
                     </div>
-
-                    {/* nombre + localizacion */}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-slate-800 truncate">
                         {svc?.nombre ?? 'Servicio'}
@@ -149,8 +138,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
                         </p>
                       )}
                     </div>
-
-                    {/* badge estado */}
                     <span className={`text-xs font-medium px-2 py-0.5 rounded-full border shrink-0 ${
                       esEste
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -166,7 +153,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
         </div>
       )}
 
-      {/* Notificaciones de pedidos */}
       {pedidosNotif.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Novedades de pedidos</p>
@@ -188,8 +174,8 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
 
             const iconStyle =
               isAprobado   ? 'bg-emerald-100' :
-              isRechazado  ? 'bg-red-100'      :
-              isDespachado ? 'bg-blue-100'     :
+              isRechazado  ? 'bg-red-100'     :
+              isDespachado ? 'bg-blue-100'    :
                              'bg-teal-100'
 
             const textStyle =
@@ -230,9 +216,7 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
                     </span>
                   </p>
                   {nombreCli && (
-                    <p className={`text-xs mt-0.5 font-medium truncate ${subStyle}`}>
-                      {nombreCli}
-                    </p>
+                    <p className={`text-xs mt-0.5 font-medium truncate ${subStyle}`}>{nombreCli}</p>
                   )}
                   {(p.servicio_nombre || ubicacion) && (
                     <p className={`text-xs mt-0.5 truncate ${subStyle}`}>
@@ -248,7 +232,6 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
         </div>
       )}
 
-      {/* Accesos rápidos */}
       <div>
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Accesos rápidos</p>
         <div className="grid grid-cols-3 gap-2.5">
@@ -285,18 +268,15 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
   const { data: presupuestos = [], isLoading: l8 } = usePresupuestos()
   const isLoading = l1 || l2 || l3 || l4 || l5 || l6 || l7 || l8
 
-  const empleadosActivos = empleados.filter(e => e.estado === 'activo').length
-  const serviciosActivos = servicios.filter(s => s.estado === 'activo').length
-  const maquinasOp       = maquinas.filter(m => m.estado === 'operativa').length
-  // Empleados únicos que ficharon entrada hoy
-  const fichadosHoy      = new Set(
+  const empleadosActivos    = empleados.filter(e => e.estado === 'activo').length
+  const serviciosActivos    = servicios.filter(s => s.estado === 'activo').length
+  const maquinasOp          = maquinas.filter(m => m.estado === 'operativa').length
+  const fichadosHoy         = new Set(
     asistencias.filter(f => f.tipo === 'entrada').map(f => f.empleado),
   ).size
-
-  const operativosEnCurso = operativos.filter(o => o.estado === 'en_curso').length
+  const operativosEnCurso    = operativos.filter(o => o.estado === 'en_curso').length
   const presupuestosAbiertos = presupuestos.filter(p => p.estado === 'borrador' || p.estado === 'enviado').length
 
-  // Módulos en orden alfabético
   const modulesBase = [
     { to: '/asistencia',   label: 'Asistencia',   Icon: CalendarCheck,  iconBg: 'bg-teal-600',   count: fichadosHoy,           subtitle: 'ficharon hoy'      },
     { to: '/clientes',     label: 'Clientes',     Icon: Building2,      iconBg: 'bg-slate-700',  count: clientes.length,       subtitle: 'registrados'       },
@@ -308,66 +288,74 @@ function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: R
     { to: '/servicios',    label: 'Servicios',    Icon: Briefcase,      iconBg: 'bg-violet-500', count: serviciosActivos,      subtitle: 'activos'           },
   ]
 
-  // Usuarios solo visible para admin
   const modules = rol === 'admin'
     ? [...modulesBase, { to: '/usuarios', label: 'Usuarios', Icon: ShieldCheck, iconBg: 'bg-rose-700', count: usuarios.length, subtitle: 'registrados' }]
     : modulesBase
 
   return (
-    <div className="px-4 py-5 space-y-7">
-      <div className="pt-1">
+    <div className="px-4 lg:px-8 py-5 lg:py-8 max-w-[1400px] mx-auto">
+
+      {/* Saludo */}
+      <div className="mb-6 lg:mb-8">
         <p className="text-sm text-slate-400">{greeting()},</p>
-        <h1 className="text-2xl font-bold text-slate-800 mt-0.5">{firstName(user)}</h1>
+        <h1 className="text-2xl font-bold text-slate-800 mt-0.5 tracking-tight">{firstName(user)}</h1>
         <span className="inline-block mt-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
           {rolLabel[rol]}
         </span>
       </div>
 
-      {/* Panel de alertas */}
-      <ResumenAlertas />
+      {/* Layout desktop: módulos izquierda, alertas derecha */}
+      <div className="lg:grid lg:grid-cols-[1fr_320px] lg:gap-8 space-y-7 lg:space-y-0">
 
-      <div>
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">Módulos</p>
-        <div className="grid grid-cols-3 gap-2.5">
-          {isLoading
-            ? Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="bg-white border border-stone-100 rounded-xl p-3 flex flex-col gap-3 animate-pulse">
-                  <div className="w-9 h-9 rounded-lg bg-stone-200" />
-                  <div className="space-y-1.5">
-                    <div className="h-6 w-8 rounded bg-stone-200" />
-                    <div className="h-2.5 w-14 rounded bg-stone-100" />
-                    <div className="h-3 w-16 rounded bg-stone-100" />
+        {/* Módulos */}
+        <div>
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Módulos</p>
+          <div className="grid grid-cols-3 lg:grid-cols-4 gap-3">
+            {isLoading
+              ? Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="bg-white border border-stone-100 rounded-xl p-4 flex flex-col gap-3 animate-pulse">
+                    <div className="w-9 h-9 rounded-lg bg-stone-200" />
+                    <div className="space-y-1.5">
+                      <div className="h-6 w-8 rounded bg-stone-200" />
+                      <div className="h-2.5 w-14 rounded bg-stone-100" />
+                      <div className="h-3 w-16 rounded bg-stone-100" />
+                    </div>
                   </div>
-                </div>
-              ))
-            : modules.map(({ to, label, Icon, iconBg, count, subtitle }) => (
-                <Link key={to} to={to}
-                  className="bg-white border border-stone-100 rounded-xl p-3 flex flex-col gap-3 active:bg-stone-50 transition-colors">
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${iconBg}`}>
-                    <Icon size={17} strokeWidth={1.75} className="text-white" />
-                  </div>
-                  <div>
-                    <p className="text-xl font-bold text-slate-800 leading-none">{count}</p>
-                    <p className="text-[10px] text-slate-400 mt-1 leading-tight">{subtitle}</p>
-                    <p className="text-xs font-semibold text-slate-600 mt-1.5">{label}</p>
-                  </div>
-                </Link>
-              ))
-          }
+                ))
+              : modules.map(({ to, label, Icon, iconBg, count, subtitle }) => (
+                  <Link key={to} to={to}
+                    className="bg-white border border-stone-100 rounded-xl p-3 lg:p-4 flex flex-col gap-3 hover:border-stone-200 hover:shadow-sm active:bg-stone-50 transition-all">
+                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${iconBg}`}>
+                      <Icon size={17} strokeWidth={1.75} className="text-white" />
+                    </div>
+                    <div>
+                      <p className="text-xl font-bold text-slate-800 leading-none">{count}</p>
+                      <p className="text-[10px] text-slate-400 mt-1 leading-tight">{subtitle}</p>
+                      <p className="text-xs font-semibold text-slate-600 mt-1.5">{label}</p>
+                    </div>
+                  </Link>
+                ))
+            }
+          </div>
+        </div>
+
+        {/* Panel de alertas */}
+        <div>
+          <ResumenAlertas />
         </div>
       </div>
     </div>
   )
 }
 
-// ── Resumen de alertas para la home ──────────────────────────────────────────
-
+// ── Resumen de alertas ────────────────────────────────────────────────────────
 function ResumenAlertas() {
   const { alertas, isLoading, total, criticas } = useAlertas()
 
   if (isLoading) {
     return (
       <div className="space-y-2">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Alertas</p>
         {[1, 2].map(i => (
           <div key={i} className="bg-white border border-stone-100 rounded-2xl px-4 py-3.5 flex items-center gap-3 animate-pulse">
             <div className="w-8 h-8 rounded-xl bg-stone-200 shrink-0" />
@@ -383,13 +371,13 @@ function ResumenAlertas() {
 
   if (total === 0) return null
 
-  const preview = alertas.slice(0, 3)
+  const preview = alertas.slice(0, 5)
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Alertas</p>
-        <Link to="/alertas" className="text-xs text-teal-600 font-medium">
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Alertas</p>
+        <Link to="/alertas" className="text-xs text-teal-600 font-medium hover:text-teal-700 transition-colors">
           Ver todas ({total})
         </Link>
       </div>
@@ -401,7 +389,7 @@ function ResumenAlertas() {
             <Link
               key={a.id}
               to={a.enlace}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 border active:opacity-80 transition-opacity ${
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 border active:opacity-80 transition-opacity ${
                 isRed ? 'bg-red-50 border-red-200' :
                 isAmb ? 'bg-amber-50 border-amber-200' :
                         'bg-white border-stone-100'
@@ -435,13 +423,13 @@ function ResumenAlertas() {
             </Link>
           )
         })}
-        {total > 3 && (
+        {total > 5 && (
           <Link
             to="/alertas"
-            className="flex items-center justify-center gap-1.5 text-xs text-slate-500 font-medium py-2.5 bg-white border border-stone-100 rounded-2xl active:bg-stone-50"
+            className="flex items-center justify-center gap-1.5 text-xs text-slate-500 font-medium py-2.5 bg-white border border-stone-100 rounded-xl hover:bg-stone-50 transition-colors"
           >
             <Bell size={12} />
-            {total - 3} alerta{total - 3 !== 1 ? 's' : ''} más
+            {total - 5} alerta{total - 5 !== 1 ? 's' : ''} más
           </Link>
         )}
       </div>

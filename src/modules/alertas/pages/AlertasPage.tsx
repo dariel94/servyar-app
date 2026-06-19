@@ -177,8 +177,8 @@ export default function AlertasPage() {
   return (
     <div>
       {/* Header */}
-      <div className="sticky top-[var(--header-h)] z-10 bg-white border-b border-stone-100">
-        <div className="flex items-center justify-between px-4 py-3">
+      <div className="sticky top-0 z-10 bg-white border-b border-stone-100">
+        <div className="flex items-center justify-between px-4 lg:px-8 py-3">
           <h1 className="text-base font-bold text-slate-800">Alertas</h1>
           {!isLoading && total > 0 && (
             <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
@@ -193,45 +193,47 @@ export default function AlertasPage() {
       </div>
 
       {/* Content */}
-      {isLoading ? (
-        <div className="px-4 py-4 space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl border border-stone-100 px-4 py-3.5 flex items-center gap-3 animate-pulse">
-              <div className="w-9 h-9 rounded-xl bg-stone-200 shrink-0" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3.5 w-40 rounded bg-stone-200" />
-                <div className="h-2.5 w-56 rounded bg-stone-100" />
+      <div className="max-w-4xl">
+        {isLoading ? (
+          <div className="px-4 lg:px-8 py-4 space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="bg-white rounded-xl border border-stone-100 px-4 py-3.5 flex items-center gap-3 animate-pulse">
+                <div className="w-9 h-9 rounded-xl bg-stone-200 shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3.5 w-40 rounded bg-stone-200" />
+                  <div className="h-2.5 w-56 rounded bg-stone-100" />
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : total === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-20 text-slate-300">
-          <CheckCircle2 size={44} strokeWidth={1} className="text-emerald-300" />
-          <p className="text-sm text-slate-400 text-center font-medium">
-            Sin alertas activas
-          </p>
-          <p className="text-xs text-slate-300 text-center">
-            Todos los indicadores están en orden
-          </p>
-        </div>
-      ) : (
-        <div className="pb-6">
-          <SeccionAlertas severidad="critica"     alertas={porSeveridad.critica}     onDismiss={dismiss} />
-          <SeccionAlertas severidad="advertencia" alertas={porSeveridad.advertencia} onDismiss={dismiss} />
-          <SeccionAlertas severidad="info"        alertas={porSeveridad.info}        onDismiss={dismiss} />
-        </div>
-      )}
+            ))}
+          </div>
+        ) : total === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-20 text-slate-300">
+            <CheckCircle2 size={44} strokeWidth={1} className="text-emerald-300" />
+            <p className="text-sm text-slate-400 text-center font-medium">
+              Sin alertas activas
+            </p>
+            <p className="text-xs text-slate-300 text-center">
+              Todos los indicadores están en orden
+            </p>
+          </div>
+        ) : (
+          <div className="pb-6">
+            <SeccionAlertas severidad="critica"     alertas={porSeveridad.critica}     onDismiss={dismiss} />
+            <SeccionAlertas severidad="advertencia" alertas={porSeveridad.advertencia} onDismiss={dismiss} />
+            <SeccionAlertas severidad="info"        alertas={porSeveridad.info}        onDismiss={dismiss} />
+          </div>
+        )}
 
-      {/* Footer info */}
-      {!isLoading && total > 0 && (
-        <div className="px-4 pb-8">
-          <p className="text-xs text-slate-400 text-center">
-            <Bell size={11} className="inline mr-1" />
-            Las alertas se actualizan automáticamente
-          </p>
-        </div>
-      )}
+        {/* Footer info */}
+        {!isLoading && total > 0 && (
+          <div className="px-4 lg:px-8 pb-8">
+            <p className="text-xs text-slate-400 text-center">
+              <Bell size={11} className="inline mr-1" />
+              Las alertas se actualizan automáticamente
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

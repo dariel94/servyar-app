@@ -12,7 +12,7 @@ export default function MaterialesPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-stone-100 sticky top-[var(--header-h)] z-10">
+      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/deposito" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -44,7 +44,8 @@ export default function MaterialesPage() {
         </div>
       )}
 
-      <div className="divide-y divide-stone-100">
+      {/* Mobile cards */}
+      <div className="lg:hidden divide-y divide-stone-100">
         {materiales.map(m => {
           const fotoUrl   = getFotoUrl(m)
           const stockBajo = m.stock_minimo > 0 && m.stock_actual <= m.stock_minimo
@@ -67,7 +68,6 @@ export default function MaterialesPage() {
                   <p className="text-xs text-slate-400 truncate mt-0.5">{m.descripcion}</p>
                 )}
                 <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                  {/* Stock actual */}
                   {m.stock_minimo > 0 ? (
                     <span className={`text-xs font-medium ${
                       sinStock  ? 'text-red-600' :
@@ -90,6 +90,65 @@ export default function MaterialesPage() {
           )
         })}
       </div>
+
+      {/* Desktop table */}
+      {materiales.length > 0 && (
+        <div className="hidden lg:block">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-stone-100 bg-stone-50">
+                <th className="text-left text-xs font-medium text-slate-500 px-8 py-3">Material</th>
+                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Descripción</th>
+                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Stock</th>
+                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Mínimo</th>
+                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3 pr-8">Pedido habitual</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {materiales.map(m => {
+                const fotoUrl   = getFotoUrl(m)
+                const stockBajo = m.stock_minimo > 0 && m.stock_actual <= m.stock_minimo
+                const sinStock  = m.stock_actual === 0
+                return (
+                  <tr key={m.id} className="bg-white hover:bg-stone-50 transition-colors cursor-pointer"
+                    onClick={() => window.location.href = `/deposito/materiales/${m.id}/editar`}>
+                    <td className="px-8 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-stone-100 overflow-hidden shrink-0 flex items-center justify-center">
+                          {fotoUrl
+                            ? <img src={fotoUrl} alt={m.nombre} className="w-full h-full object-cover" />
+                            : <Package size={14} className="text-slate-400" />}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-slate-800">{m.nombre}</p>
+                          {stockBajo && <AlertTriangle size={12} className="text-amber-500" />}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-slate-400 max-w-[240px] truncate">
+                      {m.descripcion || <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-right font-medium">
+                      <span className={
+                        sinStock  ? 'text-red-600' :
+                        stockBajo ? 'text-amber-600' : 'text-emerald-600'
+                      }>
+                        {m.stock_actual} {m.unidad}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-sm text-slate-500 text-right">
+                      {m.stock_minimo > 0 ? `${m.stock_minimo} ${m.unidad}` : <span className="text-slate-300">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 pr-8 text-sm text-teal-700 font-medium text-right">
+                      {m.pedido_habitual ?? 0} {m.unidad}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

@@ -31,7 +31,7 @@ export default function UsuariosPage() {
   return (
     <div>
       {/* Búsqueda */}
-      <div className="sticky top-0 bg-white border-b border-stone-200 px-4 py-3 z-10">
+      <div className="sticky top-0 bg-white border-b border-stone-200 px-4 lg:px-8 py-3 z-10">
         <div className="relative">
           <Search
             size={15}
