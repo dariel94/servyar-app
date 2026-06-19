@@ -1,23 +1,20 @@
 import { Link } from 'react-router-dom'
 import {
-  Users, Building2, Briefcase, Warehouse,
+  Users, Briefcase,
   CalendarCheck, ShoppingBag, MapPin,
   LogIn, LogOut, AlertCircle,
-  ClipboardCheck, ShieldCheck, Bell,
+  ClipboardCheck, Bell,
   CheckCircle2, XCircle, PackageCheck, Truck,
-  FileText, Star,
+  FileText, Star, ArrowRight, Plus, Activity,
 } from 'lucide-react'
 import { useAuth, type RolUsuario } from '../hooks/useAuth'
 import { useEmpleados } from '../modules/personal/hooks/useEmpleados'
 import { useEmpleadoByUsuario } from '../modules/personal/hooks/useEmpleados'
 import { useClientes } from '../modules/clientes/hooks/useClientes'
 import { useServicios } from '../modules/servicios/hooks/useServicios'
-import { useMaquinas } from '../modules/deposito/maquinas/hooks/useMaquinas'
 import { useAsignacionesFichaje } from '../modules/asignaciones/hooks/useAsignaciones'
 import { useUltimaFichada, useAsistencias } from '../modules/asistencia/hooks/useAsistencia'
-import { useUsuarios } from '../modules/usuarios/hooks/useUsuarios'
 import { usePedidosPropios } from '../modules/deposito/materiales/hooks/useMateriales'
-import { useOperativos } from '../modules/operativos/hooks/useOperativos'
 import { usePresupuestos } from '../modules/presupuestos/hooks/usePresupuestos'
 import { useAlertas } from '../modules/alertas/hooks/useAlertas'
 
@@ -257,181 +254,218 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
 }
 
 // ── Vista para admin/gerencia/supervisor ─────────────────────────────────────
-function HomeAdmin({ user, rol }: { user: Record<string, unknown> | null; rol: RolUsuario }) {
+function HomeAdmin({ user }: { user: Record<string, unknown> | null; rol: RolUsuario }) {
   const { data: empleados    = [], isLoading: l1 } = useEmpleados()
-  const { data: clientes     = [], isLoading: l2 } = useClientes()
   const { data: servicios    = [], isLoading: l3 } = useServicios()
-  const { data: maquinas     = [], isLoading: l4 } = useMaquinas()
   const { data: asistencias  = [], isLoading: l5 } = useAsistencias()
-  const { data: usuarios     = [], isLoading: l6 } = useUsuarios()
-  const { data: operativos   = [], isLoading: l7 } = useOperativos()
   const { data: presupuestos = [], isLoading: l8 } = usePresupuestos()
-  const isLoading = l1 || l2 || l3 || l4 || l5 || l6 || l7 || l8
+  const { alertas, isLoading: loadingAlertas, criticas, advertencias } = useAlertas()
 
-  const empleadosActivos    = empleados.filter(e => e.estado === 'activo').length
-  const serviciosActivos    = servicios.filter(s => s.estado === 'activo').length
-  const maquinasOp          = maquinas.filter(m => m.estado === 'operativa').length
-  const fichadosHoy         = new Set(
-    asistencias.filter(f => f.tipo === 'entrada').map(f => f.empleado),
-  ).size
-  const operativosEnCurso    = operativos.filter(o => o.estado === 'en_curso').length
-  const presupuestosAbiertos = presupuestos.filter(p => p.estado === 'borrador' || p.estado === 'enviado').length
+  const isLoading = l1 || l3 || l5 || l8
 
-  const modulesBase = [
-    { to: '/asistencia',   label: 'Asistencia',   Icon: CalendarCheck,  iconBg: 'bg-teal-600',   count: fichadosHoy,           subtitle: 'ficharon hoy'      },
-    { to: '/clientes',     label: 'Clientes',     Icon: Building2,      iconBg: 'bg-slate-700',  count: clientes.length,       subtitle: 'registrados'       },
-    { to: '/supervision',  label: 'Control',      Icon: ClipboardCheck, iconBg: 'bg-amber-600',  count: serviciosActivos,      subtitle: 'servicios activos' },
-    { to: '/deposito',     label: 'Depósito',     Icon: Warehouse,      iconBg: 'bg-slate-600',  count: maquinasOp,            subtitle: 'máq. operativas'   },
-    { to: '/operativos',   label: 'Operativos',   Icon: Star,           iconBg: 'bg-orange-500', count: operativosEnCurso,     subtitle: 'en curso'          },
-    { to: '/personal',     label: 'Personal',     Icon: Users,          iconBg: 'bg-teal-500',   count: empleadosActivos,      subtitle: 'activos'           },
-    { to: '/presupuestos', label: 'Presupuestos', Icon: FileText,       iconBg: 'bg-indigo-500', count: presupuestosAbiertos,  subtitle: 'abiertos'          },
-    { to: '/servicios',    label: 'Servicios',    Icon: Briefcase,      iconBg: 'bg-violet-500', count: serviciosActivos,      subtitle: 'activos'           },
+  const fichadasEntrada  = asistencias.filter(f => f.tipo === 'entrada')
+  const empleadosActivos = empleados.filter(e => e.estado === 'activo').length
+  const serviciosActivos = servicios.filter(s => s.estado === 'activo')
+  const fichadosHoy      = new Set(fichadasEntrada.map(f => f.empleado)).size
+  const presupuestosOpen = presupuestos.filter(p => p.estado === 'borrador' || p.estado === 'enviado').length
+
+  const dotacion = serviciosActivos.slice(0, 6).map(s => ({
+    id:       s.id,
+    nombre:   s.nombre,
+    fichados: fichadasEntrada.filter(f => f.servicio === s.id).length,
+    target:   (s.cantidad_personal as number | undefined) ?? 0,
+  }))
+
+  const kpis = [
+    { label: 'Servicios activos',  value: serviciosActivos.length, Icon: Briefcase,     accent: 'text-teal-600',    bg: 'bg-teal-500/10'    },
+    { label: 'Personal activo',    value: empleadosActivos,        Icon: Users,         accent: 'text-violet-600',  bg: 'bg-violet-500/10'  },
+    { label: 'Fichados hoy',       value: fichadosHoy,             Icon: CalendarCheck, accent: 'text-emerald-600', bg: 'bg-emerald-500/10' },
+    { label: 'Presupuestos abiert',value: presupuestosOpen,        Icon: FileText,      accent: 'text-amber-600',   bg: 'bg-amber-500/10'   },
   ]
 
-  const modules = rol === 'admin'
-    ? [...modulesBase, { to: '/usuarios', label: 'Usuarios', Icon: ShieldCheck, iconBg: 'bg-rose-700', count: usuarios.length, subtitle: 'registrados' }]
-    : modulesBase
+  const accRapidas = [
+    { to: '/personal/nuevo',         label: 'Empleado',    Icon: Users        },
+    { to: '/servicios/nuevo',        label: 'Servicio',    Icon: Briefcase    },
+    { to: '/presupuestos/nuevo',     label: 'Presupuesto', Icon: FileText     },
+    { to: '/operativos/nuevo',       label: 'Operativo',   Icon: Star         },
+    { to: '/deposito/pedidos/nuevo', label: 'Pedido',      Icon: ShoppingBag  },
+  ]
+
+  const totalAlertas = criticas + advertencias
 
   return (
-    <div className="px-4 lg:px-8 py-5 lg:py-8 max-w-[1400px] mx-auto">
+    <div className="px-4 lg:px-6 py-5 max-w-[1400px] mx-auto space-y-4">
 
-      {/* Saludo */}
-      <div className="mb-6 lg:mb-8">
-        <p className="text-sm text-slate-400">{greeting()},</p>
-        <h1 className="text-2xl font-bold text-slate-800 mt-0.5 tracking-tight">{firstName(user)}</h1>
-        <span className="inline-block mt-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
-          {rolLabel[rol]}
-        </span>
+      {/* Saludo compacto */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs text-fg-muted">{greeting()}, <span className="font-semibold text-fg">{firstName(user)}</span></p>
+        </div>
+        <Link to="/supervision" className="flex items-center gap-1.5 text-xs font-medium text-brand hover:text-brand-2 transition-colors">
+          <ClipboardCheck size={13} />
+          Control
+        </Link>
       </div>
 
-      {/* Layout desktop: módulos izquierda, alertas derecha */}
-      <div className="lg:grid lg:grid-cols-[1fr_320px] lg:gap-8 space-y-7 lg:space-y-0">
-
-        {/* Módulos */}
-        <div>
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Módulos</p>
-          <div className="grid grid-cols-3 lg:grid-cols-4 gap-3">
-            {isLoading
-              ? Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="bg-white border border-stone-100 rounded-xl p-4 flex flex-col gap-3 animate-pulse">
-                    <div className="w-9 h-9 rounded-lg bg-stone-200" />
-                    <div className="space-y-1.5">
-                      <div className="h-6 w-8 rounded bg-stone-200" />
-                      <div className="h-2.5 w-14 rounded bg-stone-100" />
-                      <div className="h-3 w-16 rounded bg-stone-100" />
-                    </div>
-                  </div>
-                ))
-              : modules.map(({ to, label, Icon, iconBg, count, subtitle }) => (
-                  <Link key={to} to={to}
-                    className="bg-white border border-stone-100 rounded-xl p-3 lg:p-4 flex flex-col gap-3 hover:border-stone-200 hover:shadow-sm active:bg-stone-50 transition-all">
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${iconBg}`}>
-                      <Icon size={17} strokeWidth={1.75} className="text-white" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-bold text-slate-800 leading-none">{count}</p>
-                      <p className="text-[10px] text-slate-400 mt-1 leading-tight">{subtitle}</p>
-                      <p className="text-xs font-semibold text-slate-600 mt-1.5">{label}</p>
-                    </div>
-                  </Link>
-                ))
-            }
-          </div>
-        </div>
-
-        {/* Panel de alertas */}
-        <div>
-          <ResumenAlertas />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ── Resumen de alertas ────────────────────────────────────────────────────────
-function ResumenAlertas() {
-  const { alertas, isLoading, total, criticas } = useAlertas()
-
-  if (isLoading) {
-    return (
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Alertas</p>
-        {[1, 2].map(i => (
-          <div key={i} className="bg-white border border-stone-100 rounded-2xl px-4 py-3.5 flex items-center gap-3 animate-pulse">
-            <div className="w-8 h-8 rounded-xl bg-stone-200 shrink-0" />
-            <div className="flex-1 space-y-1.5">
-              <div className="h-3 w-36 rounded bg-stone-200" />
-              <div className="h-2.5 w-48 rounded bg-stone-100" />
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {kpis.map(({ label, value, Icon, accent, bg }) => (
+          <div
+            key={label}
+            className="bg-surface border border-ui-border rounded-[var(--radius-md)] px-4 py-3.5 flex items-center gap-3"
+          >
+            <div className={`w-9 h-9 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 ${bg}`}>
+              <Icon size={16} strokeWidth={1.75} className={accent} />
+            </div>
+            <div className="min-w-0">
+              {isLoading
+                ? <div className="h-6 w-10 rounded bg-fg-subtle/20 animate-pulse mb-1.5" />
+                : <p className="text-xl font-bold text-fg leading-none">{value}</p>
+              }
+              <p className="text-[11px] text-fg-muted mt-1 leading-tight truncate">{label}</p>
             </div>
           </div>
         ))}
       </div>
-    )
-  }
 
-  if (total === 0) return null
+      {/* Cola + Panel derecho */}
+      <div className="lg:grid lg:grid-cols-[1fr_288px] lg:gap-4 space-y-4 lg:space-y-0">
 
-  const preview = alertas.slice(0, 5)
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Alertas</p>
-        <Link to="/alertas" className="text-xs text-teal-600 font-medium hover:text-teal-700 transition-colors">
-          Ver todas ({total})
-        </Link>
-      </div>
-      <div className="space-y-2">
-        {preview.map(a => {
-          const isRed = a.severidad === 'critica'
-          const isAmb = a.severidad === 'advertencia'
-          return (
-            <Link
-              key={a.id}
-              to={a.enlace}
-              className={`flex items-center gap-3 rounded-xl px-4 py-3 border active:opacity-80 transition-opacity ${
-                isRed ? 'bg-red-50 border-red-200' :
-                isAmb ? 'bg-amber-50 border-amber-200' :
-                        'bg-white border-stone-100'
-              }`}
-            >
-              <AlertCircle
-                size={16}
-                className={`shrink-0 ${
-                  isRed ? 'text-red-500' :
-                  isAmb ? 'text-amber-500' :
-                          'text-slate-400'
-                }`}
-              />
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm font-semibold truncate ${
-                  isRed ? 'text-red-800' : isAmb ? 'text-amber-800' : 'text-slate-700'
+        {/* Cola de acciones */}
+        <div className="bg-surface border border-ui-border rounded-[var(--radius-lg)] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-ui-border">
+            <div className="flex items-center gap-2">
+              <Bell size={13} className="text-fg-muted" />
+              <span className="text-[13px] font-semibold text-fg">Cola de acciones</span>
+              {totalAlertas > 0 && (
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white leading-none ${
+                  criticas > 0 ? 'bg-red-500' : 'bg-amber-500'
                 }`}>
-                  {a.titulo}
-                </p>
-                {a.descripcion && (
-                  <p className={`text-xs mt-0.5 truncate ${
-                    isRed ? 'text-red-600' : isAmb ? 'text-amber-600' : 'text-slate-400'
-                  }`}>
-                    {a.descripcion}
-                  </p>
-                )}
-              </div>
-              {criticas > 0 && isRed && (
-                <span className="text-[10px] font-bold text-white bg-red-500 rounded-full px-1.5 py-0.5 shrink-0">!</span>
+                  {totalAlertas}
+                </span>
               )}
+            </div>
+            <Link to="/alertas" className="text-xs text-brand font-medium hover:text-brand-2 transition-colors">
+              Ver todas
             </Link>
-          )
-        })}
-        {total > 5 && (
-          <Link
-            to="/alertas"
-            className="flex items-center justify-center gap-1.5 text-xs text-slate-500 font-medium py-2.5 bg-white border border-stone-100 rounded-xl hover:bg-stone-50 transition-colors"
-          >
-            <Bell size={12} />
-            {total - 5} alerta{total - 5 !== 1 ? 's' : ''} más
-          </Link>
-        )}
+          </div>
+
+          {loadingAlertas ? (
+            <div className="divide-y divide-ui-border">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="px-4 py-3.5 flex items-center gap-3 animate-pulse">
+                  <div className="w-2 h-2 rounded-full bg-fg-subtle/30 shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3 w-44 rounded bg-fg-subtle/20" />
+                    <div className="h-2.5 w-60 rounded bg-fg-subtle/10" />
+                  </div>
+                  <div className="h-6 w-10 rounded bg-fg-subtle/10 shrink-0" />
+                </div>
+              ))}
+            </div>
+          ) : alertas.length === 0 ? (
+            <div className="flex items-center justify-center gap-2 py-12 text-fg-subtle">
+              <CheckCircle2 size={15} />
+              <span className="text-sm">Sin alertas pendientes</span>
+            </div>
+          ) : (
+            <div className="divide-y divide-ui-border">
+              {alertas.slice(0, 10).map(a => {
+                const isCrit = a.severidad === 'critica'
+                const isWarn = a.severidad === 'advertencia'
+                return (
+                  <div key={a.id} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 transition-colors group">
+                    <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      isCrit ? 'bg-red-500' : isWarn ? 'bg-amber-400' : 'bg-fg-subtle'
+                    }`} />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-[13px] font-medium truncate ${
+                        isCrit ? 'text-red-600 dark:text-red-400' : 'text-fg'
+                      }`}>
+                        {a.titulo}
+                      </p>
+                      {a.descripcion && (
+                        <p className="text-[11px] text-fg-muted truncate mt-0.5">{a.descripcion}</p>
+                      )}
+                    </div>
+                    <Link
+                      to={a.enlace}
+                      className="shrink-0 flex items-center gap-1 text-[11px] font-semibold text-brand hover:text-brand-2 transition-colors px-2 py-1 rounded-[var(--radius-sm)] hover:bg-teal-500/10"
+                    >
+                      Ir <ArrowRight size={10} />
+                    </Link>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Panel derecho */}
+        <div className="space-y-4">
+
+          {/* Acciones rápidas */}
+          <div className="bg-surface border border-ui-border rounded-[var(--radius-lg)] overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-3 border-b border-ui-border">
+              <Plus size={13} className="text-fg-muted" />
+              <span className="text-[13px] font-semibold text-fg">Crear nuevo</span>
+            </div>
+            <div className="p-1.5">
+              {accRapidas.map(({ to, label, Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-[var(--radius-sm)] hover:bg-surface-2 transition-colors text-fg-muted hover:text-fg"
+                >
+                  <Icon size={13} strokeWidth={1.75} className="shrink-0" />
+                  <span className="text-[13px] font-medium">{label}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Dotación de hoy */}
+          {!isLoading && dotacion.length > 0 && (
+            <div className="bg-surface border border-ui-border rounded-[var(--radius-lg)] overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-ui-border">
+                <div className="flex items-center gap-2">
+                  <Activity size={13} className="text-fg-muted" />
+                  <span className="text-[13px] font-semibold text-fg">Dotación hoy</span>
+                </div>
+                <Link to="/supervision" className="text-xs text-brand font-medium hover:text-brand-2 transition-colors">
+                  Ver más
+                </Link>
+              </div>
+              <div className="px-4 py-3 space-y-3">
+                {dotacion.map(({ id, nombre, fichados, target }) => {
+                  const pct = target > 0 ? Math.min((fichados / target) * 100, 100) : 0
+                  const ok  = target > 0 && fichados >= target
+                  const low = target > 0 && pct < 50
+                  return (
+                    <div key={id}>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[12px] text-fg truncate flex-1 mr-2 leading-tight">{nombre}</span>
+                        <span className={`text-[11px] font-semibold font-tabular shrink-0 ${
+                          ok ? 'text-emerald-600' : low ? 'text-red-500' : 'text-amber-600'
+                        }`}>
+                          {fichados}/{target || '—'}
+                        </span>
+                      </div>
+                      <div className="h-1 rounded-full bg-surface-2">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            ok ? 'bg-emerald-500' : low ? 'bg-red-400' : 'bg-amber-400'
+                          }`}
+                          style={{ width: `${target > 0 ? pct : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -1,43 +1,134 @@
-import { Bell, Briefcase, Building2, CalendarCheck, ClipboardCheck, FileText, Home, LogOut, ShieldCheck, ShoppingBag, Star, UserCircle, Users, Warehouse } from 'lucide-react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import {
+  Bell, Briefcase, Building2, CalendarCheck, ClipboardCheck,
+  FileText, Home, LogOut, Moon, Monitor, Search, ShieldCheck, ShoppingBag,
+  Star, Sun, UserCircle, Users, Warehouse,
+} from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useAlertas } from '../../modules/alertas/hooks/useAlertas'
-import Sidebar from './Sidebar'
+import { useTheme, type Theme } from '../../hooks/useTheme'
+import Sidebar, { type SidebarGroup } from './Sidebar'
+import CommandPalette from '../ui/CommandPalette'
 
-const NAV_BASE = [
-  { to: '/',             label: 'Inicio',       Icon: Home,           end: true  },
-  { to: '/asistencia',   label: 'Asistencia',   Icon: CalendarCheck,  end: false },
-  { to: '/clientes',     label: 'Clientes',     Icon: Building2,      end: false },
-  { to: '/supervision',  label: 'Control',      Icon: ClipboardCheck, end: false },
-  { to: '/deposito',     label: 'Depósito',     Icon: Warehouse,      end: false },
-  { to: '/operativos',   label: 'Operativos',   Icon: Star,           end: false },
-  { to: '/personal',     label: 'Personal',     Icon: Users,          end: false },
-  { to: '/alertas',      label: 'Alertas',      Icon: Bell,           end: false },
-  { to: '/presupuestos', label: 'Presupuestos', Icon: FileText,       end: false },
-  { to: '/servicios',    label: 'Servicios',    Icon: Briefcase,      end: false },
-] as const
+// ── Grupos de navegación (sidebar desktop) ────────────────────────────────
 
-const NAV_OPERARIO = [
-  { to: '/',            label: 'Inicio',      Icon: Home,          end: true  },
-  { to: '/asistencia',  label: 'Asistencia',  Icon: CalendarCheck, end: false },
-  { to: '/pedidos',     label: 'Pedidos',     Icon: ShoppingBag,   end: false },
-  { to: '/perfil',      label: 'Perfil',      Icon: UserCircle,    end: false },
-  { to: '/servicios',   label: 'Servicios',   Icon: Briefcase,     end: false },
-] as const
+const GRUPOS_BASE: SidebarGroup[] = [
+  {
+    label: 'Operación',
+    items: [
+      { to: '/',            label: 'Inicio',      Icon: Home,          end: true  },
+      { to: '/asistencia',  label: 'Asistencia',  Icon: CalendarCheck, end: false },
+      { to: '/supervision', label: 'Control',     Icon: ClipboardCheck,end: false },
+    ],
+  },
+  {
+    label: 'Recursos',
+    items: [
+      { to: '/personal', label: 'Personal', Icon: Users,    end: false },
+      { to: '/deposito', label: 'Depósito', Icon: Warehouse,end: false },
+    ],
+  },
+  {
+    label: 'Comercial',
+    items: [
+      { to: '/clientes',     label: 'Clientes',     Icon: Building2, end: false },
+      { to: '/servicios',    label: 'Servicios',    Icon: Briefcase, end: false },
+      { to: '/operativos',   label: 'Operativos',   Icon: Star,      end: false },
+      { to: '/presupuestos', label: 'Presupuestos', Icon: FileText,  end: false },
+    ],
+  },
+  {
+    label: 'Sistema',
+    items: [
+      { to: '/alertas', label: 'Alertas', Icon: Bell, end: false },
+    ],
+  },
+]
 
-const NAV_ADMIN = [
-  { to: '/usuarios', label: 'Usuarios', Icon: ShieldCheck, end: false },
-] as const
+const GRUPOS_ADMIN: SidebarGroup[] = GRUPOS_BASE.map(g =>
+  g.label === 'Sistema'
+    ? { ...g, items: [...g.items, { to: '/usuarios', label: 'Usuarios', Icon: ShieldCheck, end: false }] }
+    : g,
+)
 
-function getInitials(name?: string, email?: string) {
-  if (name) {
-    const parts = name.trim().split(' ')
-    return parts.length >= 2
-      ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-      : name[0].toUpperCase()
+const GRUPOS_OPERARIO: SidebarGroup[] = [
+  {
+    label: '',
+    items: [
+      { to: '/',           label: 'Inicio',        Icon: Home,          end: true  },
+      { to: '/asistencia', label: 'Asistencia',    Icon: CalendarCheck, end: false },
+      { to: '/pedidos',    label: 'Pedidos',       Icon: ShoppingBag,   end: false },
+      { to: '/servicios',  label: 'Mis servicios', Icon: Briefcase,     end: false },
+      { to: '/perfil',     label: 'Perfil',        Icon: UserCircle,    end: false },
+    ],
+  },
+]
+
+// ── Breadcrumbs ───────────────────────────────────────────────────────────
+
+interface Crumb { group: string; module: string }
+
+const CRUMB_MAP: { prefix: string; crumb: Crumb }[] = [
+  { prefix: '/supervision', crumb: { group: 'Operación', module: 'Control'      } },
+  { prefix: '/asistencia',  crumb: { group: 'Operación', module: 'Asistencia'   } },
+  { prefix: '/personal',    crumb: { group: 'Recursos',  module: 'Personal'     } },
+  { prefix: '/deposito',    crumb: { group: 'Recursos',  module: 'Depósito'     } },
+  { prefix: '/clientes',    crumb: { group: 'Comercial', module: 'Clientes'     } },
+  { prefix: '/servicios',   crumb: { group: 'Comercial', module: 'Servicios'    } },
+  { prefix: '/operativos',  crumb: { group: 'Comercial', module: 'Operativos'   } },
+  { prefix: '/presupuestos',crumb: { group: 'Comercial', module: 'Presupuestos' } },
+  { prefix: '/alertas',     crumb: { group: 'Sistema',   module: 'Alertas'      } },
+  { prefix: '/usuarios',    crumb: { group: 'Sistema',   module: 'Usuarios'     } },
+  { prefix: '/pedidos',     crumb: { group: 'Operación', module: 'Pedidos'      } },
+  { prefix: '/perfil',      crumb: { group: 'Sistema',   module: 'Perfil'       } },
+]
+
+function resolveCrumb(pathname: string): Crumb {
+  if (pathname === '/') return { group: 'Operación', module: 'Inicio' }
+  for (const { prefix, crumb } of CRUMB_MAP) {
+    if (pathname.startsWith(prefix)) return crumb
   }
-  return email?.[0]?.toUpperCase() ?? '?'
+  return { group: 'Servyar', module: '' }
 }
+
+// ── Theme toggle ──────────────────────────────────────────────────────────
+
+const THEME_CYCLE: Record<Theme, Theme> = {
+  system: 'light',
+  light:  'dark',
+  dark:   'system',
+}
+
+const THEME_ICON: Record<Theme, typeof Sun> = {
+  light:  Sun,
+  dark:   Moon,
+  system: Monitor,
+}
+
+const THEME_LABEL: Record<Theme, string> = {
+  light:  'Modo claro',
+  dark:   'Modo oscuro',
+  system: 'Tema del sistema',
+}
+
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme()
+  const Icon = THEME_ICON[theme]
+
+  return (
+    <button
+      onClick={() => setTheme(THEME_CYCLE[theme])}
+      title={`${THEME_LABEL[theme]} — clic para cambiar`}
+      aria-label="Cambiar tema"
+      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 active:bg-slate-700 transition-colors shrink-0"
+    >
+      <Icon size={17} strokeWidth={1.75} />
+    </button>
+  )
+}
+
+// ── AlertaBell ────────────────────────────────────────────────────────────
 
 function AlertaBell() {
   const { criticas, advertencias } = useAlertas()
@@ -60,12 +151,44 @@ function AlertaBell() {
   )
 }
 
+// ── Helpers ───────────────────────────────────────────────────────────────
+
+function getInitials(name?: string, email?: string) {
+  if (name) {
+    const parts = name.trim().split(' ')
+    return parts.length >= 2
+      ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+      : name[0].toUpperCase()
+  }
+  return email?.[0]?.toUpperCase() ?? '?'
+}
+
+// ── AppShell ──────────────────────────────────────────────────────────────
+
 export default function AppShell() {
   const { user, logout, rol } = useAuth()
-  const navItems =
-    rol === 'operario' ? NAV_OPERARIO :
-    rol === 'admin'    ? [...NAV_BASE, ...NAV_ADMIN] :
-    NAV_BASE
+  const { pathname } = useLocation()
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [cmdOpen, setCmdOpen] = useState(false)
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        setCmdOpen(o => !o)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  const sidebarGroups =
+    rol === 'operario' ? GRUPOS_OPERARIO :
+    rol === 'admin'    ? GRUPOS_ADMIN    :
+    GRUPOS_BASE
+
+  const mobileNavItems = sidebarGroups.flatMap(g => g.items)
+  const crumb = resolveCrumb(pathname)
 
   const userName = (user?.name as string | undefined) ?? (user?.email as string | undefined) ?? ''
   const initials = getInitials(
@@ -74,31 +197,62 @@ export default function AppShell() {
   )
 
   return (
-    <div className="flex flex-col h-svh bg-stone-50">
+    <div className="flex flex-col h-svh bg-stone-50 dark:bg-canvas">
 
-      {/* ── Header ──────────────────────────────────────────────────── */}
+      {/* ── Header ──────────────────────────────────────────────── */}
       <header className="shrink-0 bg-slate-900 text-white z-30">
 
-        {/* Branding row — siempre visible */}
-        <div className="px-4 lg:px-6 h-14 flex items-center justify-between gap-3 border-b border-slate-800">
-          <span className="shrink-0 font-bold text-[17px] tracking-tight">Servyar SA</span>
+        {/* Branding + breadcrumbs + controles */}
+        <div className="px-4 lg:px-5 h-14 flex items-center gap-4 border-b border-slate-800">
 
-          <div className="flex items-center gap-2 min-w-0">
-            {/* Nombre del usuario — visible solo en desktop */}
-            <span className="hidden lg:block text-sm text-slate-300 font-medium truncate max-w-40">
+          {/* Logo */}
+          <span className="shrink-0 font-bold text-[17px] tracking-tight">
+            Servyar SA
+          </span>
+
+          {/* Breadcrumbs — solo desktop */}
+          <nav
+            aria-label="Breadcrumb"
+            className="hidden lg:flex items-center gap-1.5 text-[13px] min-w-0 flex-1"
+          >
+            <span className="text-slate-600 select-none">›</span>
+            <span className="text-slate-500 truncate">{crumb.group}</span>
+            {crumb.module && (
+              <>
+                <span className="text-slate-600 select-none">›</span>
+                <span className="text-slate-200 font-medium truncate">{crumb.module}</span>
+              </>
+            )}
+          </nav>
+
+          {/* Controles — derecha */}
+          <div className="flex items-center gap-1.5 ml-auto shrink-0">
+            {/* Búsqueda rápida — solo desktop */}
+            <button
+              onClick={() => setCmdOpen(true)}
+              title="Búsqueda rápida (⌘K)"
+              aria-label="Búsqueda rápida"
+              className="hidden lg:flex items-center gap-2 h-7 px-2.5 rounded-md text-slate-400 border border-slate-700 hover:border-slate-600 hover:text-slate-200 transition-colors text-[12px] mr-1"
+            >
+              <Search size={13} />
+              <span>Buscar</span>
+              <kbd className="ml-1 text-[10px] text-slate-500 font-mono">⌘K</kbd>
+            </button>
+
+            {/* Nombre usuario — solo desktop */}
+            <span className="hidden lg:block text-sm text-slate-400 font-medium truncate max-w-36 mr-1">
               {userName}
             </span>
-            {/* Nombre del usuario — versión compacta mobile */}
-            <span className="lg:hidden text-xs text-slate-200 font-medium truncate max-w-32">
-              {userName}
-            </span>
 
+            {/* Avatar */}
             <div
               title={userName}
               className="w-7 h-7 rounded-full bg-teal-700 flex items-center justify-center text-[11px] font-bold tracking-wide select-none shrink-0"
             >
               {initials}
             </div>
+
+            <ThemeToggle />
 
             {rol !== 'operario' && <AlertaBell />}
 
@@ -112,10 +266,10 @@ export default function AppShell() {
           </div>
         </div>
 
-        {/* Nav tabs — solo mobile (lg: oculto porque usa el sidebar) */}
+        {/* Nav tabs — solo mobile */}
         <div className="relative lg:hidden">
           <nav className="flex overflow-x-auto scrollbar-hide">
-            {navItems.map(({ to, label, Icon, end }) => (
+            {mobileNavItems.map(({ to, label, Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -137,14 +291,20 @@ export default function AppShell() {
         </div>
       </header>
 
-      {/* ── Body (sidebar + contenido) ──────────────────────────────── */}
+      {/* ── Body ────────────────────────────────────────────────── */}
       <div className="flex flex-1 min-h-0">
-        <Sidebar navItems={navItems} />
+        <Sidebar
+          groups={sidebarGroups}
+          collapsed={sidebarCollapsed}
+          onToggle={() => setSidebarCollapsed(c => !c)}
+        />
 
         <main className="flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>
+
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>
   )
 }

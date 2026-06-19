@@ -1,22 +1,185 @@
 @import "tailwindcss";
 
+/* ── 1. Dark mode — data-theme attribute en <html> ───────────────────────────
+   Uso: document.documentElement.setAttribute('data-theme', 'dark' | 'light')
+   Tailwind dark: prefix funciona automáticamente con este selector.          */
+@custom-variant dark (&:where([data-theme=dark],[data-theme=dark] *));
+
+/* ── 2. Tokens del sistema de diseño ────────────────────────────────────────
+   Prefijo --ds- para distinguirlos de los tokens internos de Tailwind.
+   La sidebar es siempre dark — no tiene override en [data-theme="dark"].     */
 :root {
   color-scheme: light;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  --header-h: 56px;  /* branding row solamente (desktop); mobile agrega la nav row */
-  --sidebar-w: 240px;
+
+  /* Superficies */
+  --ds-canvas:        #f1f5f9;   /* fondo de página */
+  --ds-surface:       #ffffff;   /* fondo de cards/panels */
+  --ds-surface-2:     #f8fafc;   /* table header, sub-panels */
+  --ds-surface-hover: #f1f5f9;   /* fila en hover */
+  --ds-surface-sel:   #f0fdfa;   /* fila seleccionada (teal-50) */
+
+  /* Texto */
+  --ds-fg:          #0f172a;   /* strong / headings */
+  --ds-fg-body:     #334155;   /* cuerpo — entre fg y fg-muted */
+  --ds-fg-muted:    #64748b;   /* secundario */
+  --ds-fg-subtle:   #94a3b8;   /* muy secundario / labels */
+  --ds-fg-faint:    #94a3b8;   /* placeholders */
+
+  /* Bordes */
+  --ds-border:        #e2e8f0;
+  --ds-border-2:      #f1f5f9;
+  --ds-border-strong: #cbd5e1;   /* separador reforzado */
+  --ds-divider:       #eef2f6;   /* divisor entre filas */
+
+  /* Marca / acento */
+  --ds-primary:       #0d9488;
+  --ds-primary-2:     #14b8a6;
+  --ds-accent-bg:     #f0fdfa;   /* fondo teal suave */
+  --ds-accent-bd:     #99f6e4;   /* borde teal suave */
+  --ds-ring:          #14b8a6;
+
+  /* Estado — ok */
+  --ds-ok-fg:   #047857; --ds-ok-bg:   #ecfdf5; --ds-ok-bd:   #a7f3d0; --ds-ok-dot:   #10b981;
+  /* Estado — warn */
+  --ds-warn-fg: #b45309; --ds-warn-bg: #fffbeb; --ds-warn-bd: #fde68a; --ds-warn-dot: #f59e0b;
+  /* Estado — crit */
+  --ds-crit-fg: #b91c1c; --ds-crit-bg: #fef2f2; --ds-crit-bd: #fecaca; --ds-crit-dot: #ef4444;
+  /* Estado — info */
+  --ds-info-fg: #1e40af; --ds-info-bg: #eff6ff; --ds-info-bd: #bfdbfe; --ds-info-dot: #3b82f6;
+  /* Estado — off */
+  --ds-off-fg:  #475569; --ds-off-bg:  #f1f5f9; --ds-off-bd:  #e2e8f0; --ds-off-dot:  #94a3b8;
+
+  /* Sombras */
+  --ds-shadow-xs:  0 1px 2px rgba(15,23,42,.05);
+  --ds-shadow-sm:  0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.04);
+  --ds-shadow-md:  0 4px 12px rgba(15,23,42,.10);
+  --ds-shadow-lg:  0 16px 40px rgba(15,23,42,.18);
+  --ds-shadow-pop: 0 12px 32px rgba(15,23,42,.16);
+
+  /* Sidebar (siempre oscura, independiente del tema) */
+  --ds-sidebar-bg:        #0f172a;
+  --ds-sidebar-border:    rgba(255, 255, 255, 0.06);
+  --ds-sidebar-fg:        #cbd5e1;   /* ítems inactivos — slate-300 (más legible) */
+  --ds-sidebar-fg-muted:  #475569;   /* labels de grupo */
+  --ds-sidebar-fg-active: #f1f5f9;
+  --ds-sidebar-active-bg: rgba(45, 212, 191, 0.12);
+  --ds-sidebar-active-dot:#2dd4bf;
+
+  /* Layout */
+  --header-h:            56px;
+  --sidebar-w:           240px;
+  --sidebar-w-collapsed: 60px;
+  --gutter:              24px;
+
+  /* Radios */
+  --radius-sm:  6px;    /* inputs, controles, botones */
+  --radius-md:  8px;    /* cards, filas */
+  --radius-lg:  10px;   /* panels, sheets, drawers */
+
+  /* Tabla densa */
+  --row-h:         46px;
+  --row-h-compact: 34px;
 }
 
+/* ── Dark mode overrides ─────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ds-canvas:        #0a0f1a;
+  --ds-surface:       #0f1626;
+  --ds-surface-2:     #141c2e;
+  --ds-surface-hover: #18223a;
+  --ds-surface-sel:   #0c2b29;
+
+  --ds-fg:          #f1f5f9;
+  --ds-fg-body:     #cbd5e1;
+  --ds-fg-muted:    #8595ad;
+  --ds-fg-subtle:   #475569;
+  --ds-fg-faint:    #5b6b85;
+
+  --ds-border:        #1e293b;
+  --ds-border-2:      #0f1626;
+  --ds-border-strong: #334155;
+  --ds-divider:       #172033;
+
+  --ds-primary:     #2dd4bf;
+  --ds-primary-2:   #5eead4;
+  --ds-accent-bg:   #0c2b29;
+  --ds-accent-bd:   #155e57;
+  --ds-ring:        #2dd4bf;
+
+  --ds-ok-fg:   #6ee7b7; --ds-ok-bg:   #062c22; --ds-ok-bd:   #0f513f; --ds-ok-dot:   #34d399;
+  --ds-warn-fg: #fcd34d; --ds-warn-bg: #2e2206; --ds-warn-bd: #5c460d; --ds-warn-dot: #fbbf24;
+  --ds-crit-fg: #fca5a5; --ds-crit-bg: #2f1414; --ds-crit-bd: #5c2222; --ds-crit-dot: #f87171;
+  --ds-info-fg: #93c5fd; --ds-info-bg: #101f3d; --ds-info-bd: #1e3a6b; --ds-info-dot: #60a5fa;
+  --ds-off-fg:  #94a3b8; --ds-off-bg:  #172033; --ds-off-bd:  #283449; --ds-off-dot:  #64748b;
+
+  --ds-shadow-xs:  0 1px 2px rgba(0,0,0,.30);
+  --ds-shadow-sm:  0 1px 3px rgba(0,0,0,.40);
+  --ds-shadow-md:  0 4px 12px rgba(0,0,0,.50);
+  --ds-shadow-lg:  0 16px 40px rgba(0,0,0,.60);
+  --ds-shadow-pop: 0 12px 32px rgba(0,0,0,.55);
+}
+
+/* ── 3. Exponer tokens como utilidades Tailwind ──────────────────────────────
+   @theme inline → Tailwind genera clases (bg-canvas, text-fg, etc.) pero
+   mantiene las referencias var() en tiempo de ejecución (no resuelve en build).
+   Esto permite que los colores respondan al cambio de data-theme sin rebuild.  */
+@theme inline {
+  /* Superficies */
+  --color-canvas:        var(--ds-canvas);
+  --color-surface:       var(--ds-surface);
+  --color-surface-2:     var(--ds-surface-2);
+  --color-surface-hover: var(--ds-surface-hover);
+  --color-surface-sel:   var(--ds-surface-sel);
+
+  /* Texto */
+  --color-fg:          var(--ds-fg);
+  --color-fg-body:     var(--ds-fg-body);
+  --color-fg-muted:    var(--ds-fg-muted);
+  --color-fg-subtle:   var(--ds-fg-subtle);
+  --color-fg-faint:    var(--ds-fg-faint);
+
+  /* Bordes */
+  --color-ui-border:        var(--ds-border);
+  --color-ui-border-2:      var(--ds-border-2);
+  --color-ui-border-strong: var(--ds-border-strong);
+  --color-ui-divider:       var(--ds-divider);
+
+  /* Marca */
+  --color-brand:      var(--ds-primary);
+  --color-brand-2:    var(--ds-primary-2);
+  --color-accent-bg:  var(--ds-accent-bg);
+  --color-accent-bd:  var(--ds-accent-bd);
+
+  /* Sidebar */
+  --color-sidebar: var(--ds-sidebar-bg);
+
+  /* Estado — ok */
+  --color-ok-fg:  var(--ds-ok-fg);  --color-ok-bg:  var(--ds-ok-bg);  --color-ok-bd:  var(--ds-ok-bd);  --color-ok-dot:  var(--ds-ok-dot);
+  /* Estado — warn */
+  --color-warn-fg:var(--ds-warn-fg);--color-warn-bg:var(--ds-warn-bg);--color-warn-bd:var(--ds-warn-bd);--color-warn-dot:var(--ds-warn-dot);
+  /* Estado — crit */
+  --color-crit-fg:var(--ds-crit-fg);--color-crit-bg:var(--ds-crit-bg);--color-crit-bd:var(--ds-crit-bd);--color-crit-dot:var(--ds-crit-dot);
+  /* Estado — info */
+  --color-info-fg:var(--ds-info-fg);--color-info-bg:var(--ds-info-bg);--color-info-bd:var(--ds-info-bd);--color-info-dot:var(--ds-info-dot);
+  /* Estado — off */
+  --color-off-fg: var(--ds-off-fg); --color-off-bg: var(--ds-off-bg); --color-off-bd: var(--ds-off-bd); --color-off-dot: var(--ds-off-dot);
+
+  /* Sombras — sobreescriben las de Tailwind con los valores del DS */
+  --shadow-xs:  var(--ds-shadow-xs);
+  --shadow-sm:  var(--ds-shadow-sm);
+  --shadow-md:  var(--ds-shadow-md);
+  --shadow-lg:  var(--ds-shadow-lg);
+  --shadow-pop: var(--ds-shadow-pop);
+
+  /* Tipografía monoespaciada */
+  --font-mono: 'Roboto Mono', ui-monospace, 'Cascadia Code', monospace;
+}
+
+/* ── 4. Base styles ──────────────────────────────────────────────────────── */
 input, select, textarea {
   font-size: 16px;
-}
-
-@utility scrollbar-hide {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 html {
@@ -26,13 +189,46 @@ html {
 body {
   margin: 0;
   font-family: 'Inter', system-ui, 'Segoe UI', sans-serif;
-  background-color: #fafaf9;
-  color: #1e293b;
+  background-color: var(--ds-canvas);
+  color: var(--ds-fg);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
   height: 100svh;
   display: flex;
   flex-direction: column;
+}
+
+/* Selección de texto con el teal del brand */
+::selection {
+  background: color-mix(in srgb, var(--ds-primary) 25%, transparent);
+}
+
+/* ── 5. Utilidades personalizadas ────────────────────────────────────────── */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Scrollbar fino estilo productivity (Linear / Notion) */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ds-border-strong) transparent;
+  &::-webkit-scrollbar { width: 10px; height: 10px; }
+  &::-webkit-scrollbar-thumb {
+    background: var(--ds-border-strong);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  &::-webkit-scrollbar-track { background: transparent; }
+}
+
+@utility font-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
