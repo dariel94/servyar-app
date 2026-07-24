@@ -15,6 +15,9 @@ dist-ssr
 # Environment variables
 .env
 .env.*.local
+pb_data/
+pocketbase/pb_data/
+pocketbase.exe
 
 # Claude Code local settings
 .claude/

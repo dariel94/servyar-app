@@ -18,5 +18,17 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // La aplicación hidrata formularios y selecciones con datos asíncronos
+      // de React Query. Esos efectos son sincronizaciones intencionales.
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
+  {
+    files: ['src/main.tsx'],
+    rules: {
+      // main.tsx es el punto de montaje y no necesita exportar componentes.
+      'react-refresh/only-export-components': 'off',
+    },
   },
 ])

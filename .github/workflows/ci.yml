@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, staging, master]
+  push:
+    branches: [develop, staging, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build
+        env:
+          VITE_PB_URL: http://127.0.0.1:8090
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+
+  pocketbase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build PocketBase image
+        run: docker build -f fly-pocketbase/Dockerfile -t servyar-pocketbase:test .
+      - name: Apply migrations on an empty database
+        run: |
+          docker run --rm \
+            -e PB_ENCRYPTION_KEY=ci-only-encryption-key-32-chars! \
+            servyar-pocketbase:test \
+            /pb/pocketbase migrate up --dir=/tmp/pb_data --migrationsDir=/pb/pb_migrations

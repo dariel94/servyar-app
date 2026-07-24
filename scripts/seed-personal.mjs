@@ -4,6 +4,12 @@ const PB_URL = process.env.PB_URL ?? process.env.VITE_PB_URL ?? 'http://127.0.0.
 const SUPERUSER_EMAIL = process.env.PB_SUPERUSER_EMAIL
 const SUPERUSER_PASSWORD = process.env.PB_SUPERUSER_PASSWORD
 const APPLY = process.argv.includes('--apply')
+const APP_ENV = process.env.APP_ENV ?? 'development'
+
+if (APP_ENV === 'production') {
+  console.error('Seed bloqueado: APP_ENV=production.')
+  process.exit(1)
+}
 
 const puestos = [
   { nombre: 'Operario/a', codigo: 'OPE', categoria: 'Categoría A' },

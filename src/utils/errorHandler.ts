@@ -55,7 +55,6 @@ export function getUserFacingMessage(error: unknown): string {
 export function logError(context: string, error: unknown): void {
   if (import.meta.env.DEV) {
     // Development-only: safe to use console here
-    // eslint-disable-next-line no-console
     console.error(`[${context}]`, error)
   }
 }

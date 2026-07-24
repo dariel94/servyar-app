@@ -8,11 +8,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "ci": "npm run lint && npm test -- --run && npm run build",
+    "env:check": "node scripts/check-env.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "seed:personal": "node scripts/seed-personal.mjs"
+    "seed:personal": "node scripts/seed-personal.mjs",
+    "seed:all": "node scripts/seed.mjs"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.0.2",

@@ -133,15 +133,13 @@ export default function PresupuestosPage() {
       return true
     })
     .sort((a, b) => {
-      let av: string | number = ''
-      let bv: string | number = ''
       if (sortKey === 'monto_total') {
-        av = a.monto_total ?? 0
-        bv = b.monto_total ?? 0
-        return sortDir === 'asc' ? (av as number) - (bv as number) : (bv as number) - (av as number)
+        const av = a.monto_total ?? 0
+        const bv = b.monto_total ?? 0
+        return sortDir === 'asc' ? av - bv : bv - av
       }
-      av = (a[sortKey as keyof Presupuesto] as string) ?? ''
-      bv = (b[sortKey as keyof Presupuesto] as string) ?? ''
+      const av = (a[sortKey as keyof Presupuesto] as string) ?? ''
+      const bv = (b[sortKey as keyof Presupuesto] as string) ?? ''
       return sortDir === 'asc'
         ? String(av).localeCompare(String(bv))
         : String(bv).localeCompare(String(av))

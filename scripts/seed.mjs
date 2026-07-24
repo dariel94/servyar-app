@@ -12,7 +12,7 @@
 import { readFileSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
-import PocketBase from '../node_modules/.pnpm/pocketbase@0.26.9/node_modules/pocketbase/dist/pocketbase.cjs.js'
+import PocketBase from 'pocketbase'
 
 // ── Cargar .env.local ─────────────────────────────────────────────────────────
 
@@ -34,9 +34,15 @@ function loadEnv(path) {
 }
 
 const env = loadEnv(envPath)
-const PB_URL   = 'http://127.0.0.1:8090'
+const APP_ENV  = process.env.APP_ENV || env.APP_ENV || 'development'
+const PB_URL   = process.env.PB_URL || env.VITE_PB_URL || 'http://127.0.0.1:8090'
 const PB_EMAIL = env.PB_ADMIN_EMAIL || process.env.PB_ADMIN_EMAIL
 const PB_PASS  = env.PB_ADMIN_PASSWORD || process.env.PB_ADMIN_PASSWORD
+
+if (APP_ENV === 'production') {
+  console.error('Seed bloqueado: APP_ENV=production.')
+  process.exit(1)
+}
 
 if (!PB_EMAIL || !PB_PASS) {
   console.error('❌  Faltan PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD en .env.local')

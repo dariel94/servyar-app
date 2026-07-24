@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+dist
+docs
+desing-system
+public
+src
+scripts
+*.log
+pb_data
+**/pb_data
