@@ -31,6 +31,8 @@ export interface Servicio extends RecordModel {
   // Equipo
   supervisor:           string   // ID del empleado supervisor
   supervisor_nombre:    string   // desnormalizado
+  encargado:            string   // ID del empleado encargado (rol "encargado" — determina qué fichadas gestiona)
+  encargado_nombre:     string   // desnormalizado
   // Contacto del sitio (intendente / encargado)
   intendente:           string
   intendente_telefono:  string

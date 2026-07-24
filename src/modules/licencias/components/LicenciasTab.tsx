@@ -58,7 +58,8 @@ interface Props { empleadoId: string }
 type FormMode = { mode: 'create' } | { mode: 'edit'; licencia: Licencia }
 
 export default function LicenciasTab({ empleadoId }: Props) {
-  const { canManage } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('licencias', 'editar')
   const { data: licencias = [], isLoading } = useLicencias(empleadoId)
   const create = useCreateLicencia(empleadoId)
   const update = useUpdateLicencia(empleadoId)

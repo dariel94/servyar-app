@@ -2,15 +2,14 @@ import { useMemo, useState } from 'react'
 import { Link }              from 'react-router-dom'
 import {
   AlertTriangle, CheckCircle2, Users, Briefcase,
-  ChevronRight, CalendarX, Clock, MapPin, GraduationCap,
+  ChevronRight, CalendarX, Clock, MapPin,
 } from 'lucide-react'
 import { useServicios }               from '../../servicios/hooks/useServicios'
-import { useAllAsignacionesActivas }  from '../../asignaciones/hooks/useAsignaciones'
+import { useAllTurnosActivos }        from '../../turnos/hooks/useTurnos'
 import { useAllLicenciasAprobadas }   from '../../licencias/hooks/useLicencias'
 import { useEmpleados }               from '../../personal/hooks/useEmpleados'
 import { useAsistencias }             from '../../asistencia/hooks/useAsistencia'
 import VisitasTab                     from '../components/VisitasTab'
-import CapacitacionesTab              from '../components/CapacitacionesTab'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -48,13 +47,12 @@ function calcHorasServicio(fichadas: { tipo: string; fecha_hora: string; emplead
 
 // ── Página con tabs ───────────────────────────────────────────────────────────
 
-type Tab = 'panel' | 'visitas' | 'capacitaciones'
+type Tab = 'panel' | 'visitas'
 
 export default function SupervisionPage() {
   const [tab, setTab] = useState<Tab>('panel')
 
   const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
-    { key: 'capacitaciones', label: 'Capacitaciones',  icon: <GraduationCap size={14} /> },
     { key: 'panel',          label: 'Panel',            icon: <Briefcase size={14} /> },
     { key: 'visitas',        label: 'Visitas',          icon: <MapPin size={14} /> },
   ]
@@ -62,11 +60,11 @@ export default function SupervisionPage() {
   const hoy = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas">
       {/* Header */}
-      <div className="bg-white border-b border-stone-100 px-4 lg:px-8 pt-4 pb-0">
-        <p className="text-xs text-slate-400 capitalize">{hoy}</p>
-        <h1 className="text-lg font-bold text-slate-800 mt-0.5 mb-3">Panel de supervisión</h1>
+      <div className="border-b border-ui-border bg-surface px-4 pb-0 pt-4 lg:px-8">
+        <p className="text-xs capitalize text-fg-muted">{hoy}</p>
+        <h1 className="mb-3 mt-0.5 text-lg font-bold text-fg">Panel de supervisión</h1>
 
         {/* Tabs */}
         <div className="flex gap-0 border-b border-stone-100 -mx-4 lg:-mx-8 px-4 lg:px-8">
@@ -76,8 +74,8 @@ export default function SupervisionPage() {
               onClick={() => setTab(t.key)}
               className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium border-b-2 transition-colors ${
                 tab === t.key
-                  ? 'border-teal-500 text-teal-700'
-                  : 'border-transparent text-slate-400'
+                  ? 'border-brand text-brand'
+                  : 'border-transparent text-fg-muted'
               }`}
             >
               {t.icon}
@@ -87,9 +85,8 @@ export default function SupervisionPage() {
         </div>
       </div>
 
-      {tab === 'panel'          && <PanelTab />}
-      {tab === 'visitas'        && <VisitasTab />}
-      {tab === 'capacitaciones' && <CapacitacionesTab />}
+      {tab === 'panel'   && <PanelTab />}
+      {tab === 'visitas' && <VisitasTab />}
     </div>
   )
 }
@@ -98,7 +95,7 @@ export default function SupervisionPage() {
 
 function PanelTab() {
   const { data: servicios    = [] } = useServicios()
-  const { data: asignaciones = [] } = useAllAsignacionesActivas()
+  const { data: turnos       = [] } = useAllTurnosActivos()
   const { data: licencias    = [] } = useAllLicenciasAprobadas()
   const { data: empleados    = [] } = useEmpleados()
   const { data: fichadas     = [] } = useAsistencias()   // todas las fichadas de hoy
@@ -111,13 +108,13 @@ function PanelTab() {
     )
 
     const asigPorServicio: Record<string, string[]> = {}
-    for (const a of asignaciones) {
+    for (const a of turnos) {
       if (!asigPorServicio[a.servicio]) asigPorServicio[a.servicio] = []
       asigPorServicio[a.servicio].push(a.empleado)
     }
 
     const serviciosActivosIds = new Set(servicios.filter(s => s.estado === 'activo').map(s => s.id))
-    const alertas = asignaciones.filter(a =>
+    const alertas = turnos.filter(a =>
       licHoySet.has(a.empleado) && serviciosActivosIds.has(a.servicio),
     )
 
@@ -132,7 +129,7 @@ function PanelTab() {
     }
 
     return { alertas, asigPorServicio, licHoySet, serviciosActivos, fichadasPorServicio }
-  }, [servicios, asignaciones, licencias, fichadas])
+  }, [servicios, turnos, licencias, fichadas])
 
   function getEmpleado(id: string) { return empleados.find(e => e.id === id) }
   function getServicio(id: string) { return servicios.find(s => s.id === id) }
@@ -150,7 +147,7 @@ function PanelTab() {
         />
         <StatCard
           label="Asignados hoy"
-          value={asignaciones.length}
+          value={turnos.length}
           icon={<Users size={15} className="text-slate-600" />}
           bg="bg-slate-100"
         />

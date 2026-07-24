@@ -1,29 +1,31 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, Link } from 'react-router-dom'
 import { Loader2, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import Turnstile from '../components/ui/Turnstile'
 
 export default function LoginPage() {
   const { login, loading, error, isAuthenticated } = useAuth()
   const [showPwd, setShowPwd] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
 
   if (isAuthenticated) return <Navigate to="/" replace />
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    login(fd.get('email') as string, fd.get('password') as string)
+    login(fd.get('email') as string, fd.get('password') as string, captchaToken ?? undefined)
   }
 
   return (
-    <div className="min-h-svh bg-slate-900 flex flex-col items-center justify-center px-6">
+    <div className="min-h-svh bg-black flex flex-col items-center justify-center px-6">
       <div className="w-full max-w-sm">
 
-        <div className="text-center mb-8">
-          <p className="text-xs text-slate-500 uppercase tracking-widest font-medium mb-3">
+        <div className="mb-8 text-center">
+          <div className="servyar-logo mx-auto h-20 w-72 max-w-full rounded-xl bg-white" role="img" aria-label="ServYar S.A." />
+          <p className="mt-4 text-xs font-medium uppercase tracking-widest text-slate-400">
             Sistema de gestión
           </p>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Servyar SA</h1>
         </div>
 
         <div className="bg-white rounded-2xl p-6 shadow-2xl shadow-black/20">
@@ -64,7 +66,12 @@ export default function LoginPage() {
                   {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
+              <Link to="/olvide-password" className="block text-right text-xs text-teal-600 font-medium mt-1.5">
+                ¿Olvidaste tu contraseña?
+              </Link>
             </div>
+
+            <Turnstile onVerify={setCaptchaToken} onExpire={() => setCaptchaToken(null)} />
 
             {error && (
               <p className="text-red-600 text-xs text-center bg-red-50 border border-red-100 rounded-lg py-2">
@@ -74,7 +81,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !captchaToken}
               className="w-full flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 font-semibold text-sm disabled:opacity-60 active:bg-teal-700 transition-colors mt-2"
             >
               {loading && <Loader2 size={16} className="animate-spin" />}

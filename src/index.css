@@ -1,5 +1,39 @@
 @import "tailwindcss";
 
+/* Paleta de marca tomada de public/LOGO2.png. */
+@theme {
+  --color-teal-50:  #eef8ff;
+  --color-teal-100: #d9efff;
+  --color-teal-200: #b8e1fc;
+  --color-teal-300: #86ccf7;
+  --color-teal-400: #49adee;
+  --color-teal-500: #1687d1;
+  --color-teal-600: #0071c1;
+  --color-teal-700: #005a9b;
+  --color-teal-800: #064c7d;
+  --color-teal-900: #0a4068;
+  --color-teal-950: #062944;
+}
+
+.servyar-logo {
+  display: block;
+  background-image: url('/LOGO2-navbar.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+gmp-place-autocomplete.servyar-address-autocomplete {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  color-scheme: light;
+  --gmpx-color-surface: #fff;
+  --gmpx-color-on-surface: #1e293b;
+  --gmpx-font-family-base: Inter, sans-serif;
+  --gmpx-font-size-base: 14px;
+}
+
 /* ── 1. Dark mode — data-theme attribute en <html> ───────────────────────────
    Uso: document.documentElement.setAttribute('data-theme', 'dark' | 'light')
    Tailwind dark: prefix funciona automáticamente con este selector.          */
@@ -16,7 +50,7 @@
   --ds-surface:       #ffffff;   /* fondo de cards/panels */
   --ds-surface-2:     #f8fafc;   /* table header, sub-panels */
   --ds-surface-hover: #f1f5f9;   /* fila en hover */
-  --ds-surface-sel:   #f0fdfa;   /* fila seleccionada (teal-50) */
+  --ds-surface-sel:   #eef8ff;
 
   /* Texto */
   --ds-fg:          #0f172a;   /* strong / headings */
@@ -32,11 +66,11 @@
   --ds-divider:       #eef2f6;   /* divisor entre filas */
 
   /* Marca / acento */
-  --ds-primary:       #0d9488;
-  --ds-primary-2:     #14b8a6;
-  --ds-accent-bg:     #f0fdfa;   /* fondo teal suave */
-  --ds-accent-bd:     #99f6e4;   /* borde teal suave */
-  --ds-ring:          #14b8a6;
+  --ds-primary:       #0071c1;
+  --ds-primary-2:     #1687d1;
+  --ds-accent-bg:     #eef8ff;
+  --ds-accent-bd:     #b8e1fc;
+  --ds-ring:          #1687d1;
 
   /* Estado — ok */
   --ds-ok-fg:   #047857; --ds-ok-bg:   #ecfdf5; --ds-ok-bd:   #a7f3d0; --ds-ok-dot:   #10b981;
@@ -57,13 +91,13 @@
   --ds-shadow-pop: 0 12px 32px rgba(15,23,42,.16);
 
   /* Sidebar (siempre oscura, independiente del tema) */
-  --ds-sidebar-bg:        #0f172a;
+  --ds-sidebar-bg:        #000000;
   --ds-sidebar-border:    rgba(255, 255, 255, 0.06);
   --ds-sidebar-fg:        #cbd5e1;   /* ítems inactivos — slate-300 (más legible) */
   --ds-sidebar-fg-muted:  #475569;   /* labels de grupo */
   --ds-sidebar-fg-active: #f1f5f9;
-  --ds-sidebar-active-bg: rgba(45, 212, 191, 0.12);
-  --ds-sidebar-active-dot:#2dd4bf;
+  --ds-sidebar-active-bg: rgba(0, 113, 193, 0.22);
+  --ds-sidebar-active-dot:#49adee;
 
   /* Layout */
   --header-h:            56px;
@@ -89,7 +123,7 @@
   --ds-surface:       #0f1626;
   --ds-surface-2:     #141c2e;
   --ds-surface-hover: #18223a;
-  --ds-surface-sel:   #0c2b29;
+  --ds-surface-sel:   #071f33;
 
   --ds-fg:          #f1f5f9;
   --ds-fg-body:     #cbd5e1;
@@ -102,11 +136,11 @@
   --ds-border-strong: #334155;
   --ds-divider:       #172033;
 
-  --ds-primary:     #2dd4bf;
-  --ds-primary-2:   #5eead4;
-  --ds-accent-bg:   #0c2b29;
-  --ds-accent-bd:   #155e57;
-  --ds-ring:        #2dd4bf;
+  --ds-primary:     #49adee;
+  --ds-primary-2:   #86ccf7;
+  --ds-accent-bg:   #071f33;
+  --ds-accent-bd:   #064c7d;
+  --ds-ring:        #49adee;
 
   --ds-ok-fg:   #6ee7b7; --ds-ok-bg:   #062c22; --ds-ok-bd:   #0f513f; --ds-ok-dot:   #34d399;
   --ds-warn-fg: #fcd34d; --ds-warn-bg: #2e2206; --ds-warn-bd: #5c460d; --ds-warn-dot: #fbbf24;

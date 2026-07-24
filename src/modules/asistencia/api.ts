@@ -6,19 +6,35 @@ import { escapePbString, sanitizeDate } from '../../utils/sanitize'
 // ── Fichadas ─────────────────────────────────────────────────────────────────
 
 export interface CreateFichadaData {
-  empleado:         string
-  tipo:             TipoFichada
-  latitud:          number
-  longitud:         number
-  servicio?:        string
+  empleado:          string
+  tipo:              TipoFichada
+  latitud:           number
+  longitud:          number
+  servicio?:         string
   distancia_metros?: number
+  foto?:             File
+  registrado_por?:   string
 }
 
 export async function createFichada(data: CreateFichadaData): Promise<Asistencia> {
-  return pb.collection('asistencias').create<Asistencia>({
-    ...data,
-    fecha_hora: new Date().toISOString().replace('T', ' '),
-  })
+  const fecha_hora = new Date().toISOString().replace('T', ' ')
+
+  // Con foto: request multipart (patrón establecido para archivos, ver CLAUDE.md)
+  if (data.foto) {
+    const fd = new FormData()
+    fd.append('empleado', data.empleado)
+    fd.append('tipo', data.tipo)
+    fd.append('latitud', String(data.latitud))
+    fd.append('longitud', String(data.longitud))
+    fd.append('fecha_hora', fecha_hora)
+    if (data.servicio) fd.append('servicio', data.servicio)
+    if (data.distancia_metros !== undefined) fd.append('distancia_metros', String(data.distancia_metros))
+    if (data.registrado_por) fd.append('registrado_por', data.registrado_por)
+    fd.append('foto', data.foto, data.foto.name || 'fichada.jpg')
+    return pb.collection('asistencias').create<Asistencia>(fd)
+  }
+
+  return pb.collection('asistencias').create<Asistencia>({ ...data, fecha_hora })
 }
 
 export async function getUltimaFichada(empleadoId: string): Promise<Asistencia | null> {

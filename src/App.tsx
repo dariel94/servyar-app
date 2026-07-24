@@ -1,9 +1,11 @@
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Routes, Route } from 'react-router-dom'
 import AuthGuard from './components/AuthGuard'
 import AdminGuard from './components/AdminGuard'
 import OperarioGuard from './components/OperarioGuard'
 import AppShell from './components/layout/AppShell'
 import LoginPage from './pages/LoginPage'
+import OlvideContrasenaPage from './pages/OlvideContrasenaPage'
+import RestablecerContrasenaPage from './pages/RestablecerContrasenaPage'
 import HomePage from './pages/HomePage'
 import PersonalPage from './modules/personal/pages/PersonalPage'
 import LegajoPage from './modules/personal/pages/LegajoPage'
@@ -19,6 +21,8 @@ import DepositoPage    from './modules/deposito/pages/DepositoPage'
 import MaquinasPage      from './modules/deposito/maquinas/pages/MaquinasPage'
 import MaquinaFormPage   from './modules/deposito/maquinas/pages/MaquinaFormPage'
 import MaquinaDetailPage from './modules/deposito/maquinas/pages/MaquinaDetailPage'
+import HerramientasPage from './modules/deposito/herramientas/pages/HerramientasPage'
+import MovimientosMaterialesPage from './modules/deposito/materiales/pages/MovimientosMaterialesPage'
 import MaterialesPage  from './modules/deposito/materiales/pages/MaterialesPage'
 import MaterialFormPage from './modules/deposito/materiales/pages/MaterialFormPage'
 import PedidosPage     from './modules/deposito/materiales/pages/PedidosPage'
@@ -26,22 +30,27 @@ import PedidoFormPage  from './modules/deposito/materiales/pages/PedidoFormPage'
 import PedidoDetailPage from './modules/deposito/materiales/pages/PedidoDetailPage'
 import UsuariosPage from './modules/usuarios/pages/UsuariosPage'
 import UsuarioFormPage from './modules/usuarios/pages/UsuarioFormPage'
+import ConfiguracionPage from './modules/configuracion/pages/ConfiguracionPage'
 import AsistenciaPage from './modules/asistencia/pages/AsistenciaPage'
 import PedidosOperarioPage from './modules/deposito/materiales/pages/PedidosOperarioPage'
 import PerfilPage from './pages/PerfilPage'
-import OperativosPage      from './modules/operativos/pages/OperativosPage'
-import OperativoFormPage   from './modules/operativos/pages/OperativoFormPage'
-import OperativoDetailPage from './modules/operativos/pages/OperativoDetailPage'
 import PresupuestosPage      from './modules/presupuestos/pages/PresupuestosPage'
 import PresupuestoFormPage   from './modules/presupuestos/pages/PresupuestoFormPage'
 import PresupuestoDetailPage from './modules/presupuestos/pages/PresupuestoDetailPage'
 import AlertasPage           from './modules/alertas/pages/AlertasPage'
-import PlanillaEEPP          from './modules/deposito/uniformes/pages/PlanillaEEPP'
+import PlanillaEEPP          from './modules/uniformes/pages/PlanillaEEPP'
+import UniformesPage         from './modules/uniformes/pages/UniformesPage'
+import CapacitacionesPage    from './modules/capacitaciones/pages/CapacitacionesPage'
+import ReclamosPage          from './modules/reclamos/pages/ReclamosPage'
+import AprobacionHHEEPage    from './modules/hhee/pages/AprobacionHHEEPage'
+import PlanillaPresentismoPage from './modules/asistencia/pages/PlanillaPresentismoPage'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/olvide-password" element={<OlvideContrasenaPage />} />
+      <Route path="/restablecer-password" element={<RestablecerContrasenaPage />} />
 
       <Route element={<AuthGuard />}>
         <Route element={<AppShell />}>
@@ -59,17 +68,17 @@ export default function App() {
           <Route path="/perfil" element={<PerfilPage />} />
 
           {/* Servicios: la página detecta el rol internamente */}
-          <Route path="/servicios"     element={<ServiciosPage />} />
-          <Route path="/servicios/:id" element={<ServicioDetailPage />} />
+          <Route path="/servicios"              element={<ServiciosPage />} />
+          <Route path="/servicios/:id"          element={<ServicioDetailPage />} />
+          <Route path="/servicios/:id/planilla" element={<PlanillaPresentismoPage />} />
 
           {/* Pedidos operario */}
           <Route path="/pedidos"       element={<PedidosOperarioPage />} />
           <Route path="/pedidos/nuevo" element={<PedidoFormPage />} />
           <Route path="/pedidos/:id"   element={<PedidoDetailPage />} />
 
-          {/* Operativos (accesible a todos los roles, permisos internos) */}
-          <Route path="/operativos"             element={<OperativosPage />} />
-          <Route path="/operativos/:id"         element={<OperativoDetailPage />} />
+          {/* Operativos deshabilitado temporalmente; se conserva el módulo para uso futuro. */}
+          <Route path="/operativos/*" element={<Navigate to="/" replace />} />
 
           {/* ── Bloqueadas para operarios ────────────────────────────── */}
           <Route element={<OperarioGuard />}>
@@ -90,18 +99,26 @@ export default function App() {
             <Route path="/servicios/nuevo"      element={<ServicioFormPage />} />
             <Route path="/servicios/:id/editar" element={<ServicioFormPage />} />
 
-            {/* Operativos — crear/editar */}
-            <Route path="/operativos/nuevo"      element={<OperativoFormPage />} />
-            <Route path="/operativos/:id/editar" element={<OperativoFormPage />} />
-
             {/* Presupuestos */}
             <Route path="/presupuestos"             element={<PresupuestosPage />} />
             <Route path="/presupuestos/nuevo"        element={<PresupuestoFormPage />} />
             <Route path="/presupuestos/:id"          element={<PresupuestoDetailPage />} />
             <Route path="/presupuestos/:id/editar"   element={<PresupuestoFormPage />} />
 
-            {/* Supervisión */}
+            {/* Supervisión (Control) */}
             <Route path="/supervision" element={<SupervisionPage />} />
+
+            {/* Uniformes (Fase 6 — top-level, antes vivía dentro de Depósito) */}
+            <Route path="/uniformes" element={<UniformesPage />} />
+
+            {/* Capacitaciones (Fase 6 — top-level, antes era una tab de Control) */}
+            <Route path="/capacitaciones" element={<CapacitacionesPage />} />
+
+            {/* Reclamos (Fase 6 — módulo nuevo) */}
+            <Route path="/reclamos" element={<ReclamosPage />} />
+
+            {/* Aprobación de Horas Extra (Fase 8 — panel dedicado, antes solo vivía en el legajo) */}
+            <Route path="/hhee" element={<AprobacionHHEEPage />} />
 
             {/* Depósito completo */}
             <Route path="/deposito"                           element={<DepositoPage />} />
@@ -109,6 +126,8 @@ export default function App() {
             <Route path="/deposito/maquinas/nueva"            element={<MaquinaFormPage />} />
             <Route path="/deposito/maquinas/:id"              element={<MaquinaDetailPage />} />
             <Route path="/deposito/maquinas/:id/editar"       element={<MaquinaFormPage />} />
+            <Route path="/deposito/herramientas"              element={<HerramientasPage />} />
+            <Route path="/deposito/movimientos"               element={<MovimientosMaterialesPage />} />
             <Route path="/deposito/materiales"                element={<MaterialesPage />} />
             <Route path="/deposito/materiales/nuevo"          element={<MaterialFormPage />} />
             <Route path="/deposito/materiales/:id/editar"     element={<MaterialFormPage />} />
@@ -122,6 +141,7 @@ export default function App() {
             <Route path="/usuarios"            element={<UsuariosPage />} />
             <Route path="/usuarios/nuevo"      element={<UsuarioFormPage />} />
             <Route path="/usuarios/:id/editar" element={<UsuarioFormPage />} />
+            <Route path="/configuracion"       element={<ConfiguracionPage />} />
           </Route>
         </Route>
       </Route>

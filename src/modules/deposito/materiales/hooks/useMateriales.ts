@@ -1,9 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  getMateriales, getMaterial, createMaterial, updateMaterial, deleteMaterial,
+  getMateriales, getMaterialesByServicio, getMaterial, createMaterial, updateMaterial, deleteMaterial,
   getPedidos, getPedido, createPedido, updatePedido, deletePedido, getPedidosPropios,
+  getMovimientosMateriales, createMovimientoMaterial,
 } from '../api'
-import type { Material, PedidoMaterial } from '../types'
+import type { Material, MovimientoMaterial, PedidoMaterial } from '../types'
 
 const MAT_KEY    = ['materiales'] as const
 const PEDIDO_KEY = ['pedidos_materiales'] as const
@@ -11,6 +12,13 @@ const PEDIDO_KEY = ['pedidos_materiales'] as const
 /* ── Materiales ── */
 export const useMateriales = () =>
   useQuery({ queryKey: MAT_KEY, queryFn: getMateriales })
+
+export const useMaterialesByServicio = (servicioId: string) =>
+  useQuery({
+    queryKey: [...MAT_KEY, 'servicio', servicioId],
+    queryFn: () => getMaterialesByServicio(servicioId),
+    enabled: !!servicioId,
+  })
 
 export const useMaterial = (id: string) =>
   useQuery({ queryKey: [...MAT_KEY, id], queryFn: () => getMaterial(id), enabled: !!id })
@@ -41,6 +49,26 @@ export function useDeleteMaterial() {
   })
 }
 
+export const useMovimientosMateriales = (servicioId: string) =>
+  useQuery({
+    queryKey: [...MAT_KEY, 'movimientos', servicioId],
+    queryFn: () => getMovimientosMateriales(servicioId),
+    enabled: !!servicioId,
+  })
+
+export function useCreateMovimientoMaterial(servicioId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<MovimientoMaterial>) => createMovimientoMaterial(data),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: MAT_KEY }),
+        qc.invalidateQueries({ queryKey: [...MAT_KEY, 'movimientos', servicioId] }),
+      ])
+    },
+  })
+}
+
 /* ── Pedidos ── */
 export const usePedidos = () =>
   useQuery({ queryKey: PEDIDO_KEY, queryFn: getPedidos })
@@ -58,7 +86,8 @@ export const usePedido = (id: string) =>
 export function useCreatePedido() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Partial<PedidoMaterial>) => createPedido(data),
+    mutationFn: ({ data, foto }: { data: Partial<PedidoMaterial>; foto?: File | null }) =>
+      createPedido(data, foto),
     onSuccess: () => qc.invalidateQueries({ queryKey: PEDIDO_KEY }),
   })
 }

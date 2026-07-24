@@ -4,8 +4,13 @@ export type TipoAlerta =
   | 'periodo_prueba'
   | 'pedido_pendiente'
   | 'licencia_pendiente'
+  | 'hhee_pendiente'
   | 'stock_bajo'
   | 'ausentismo'
+  | 'geo_incorrecta'
+  | 'horario_incumplido'
+  | 'uniforme_renovacion'
+  | 'uniforme_estacional'
 
 export type SeveridadAlerta = 'critica' | 'advertencia' | 'info'
 

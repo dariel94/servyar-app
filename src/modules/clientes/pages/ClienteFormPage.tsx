@@ -100,8 +100,8 @@ export default function ClienteFormPage() {
   const lngActual = lng || cliente?.lng || ''
 
   return (
-    <div>
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+    <div className="min-h-full bg-canvas pb-6">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
         <Link to={isEdit ? `/clientes/${id}` : '/clientes'} className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -110,7 +110,7 @@ export default function ClienteFormPage() {
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
+      <form onSubmit={handleSubmit} className="max-w-4xl space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {/* Identificación */}
         <Section title="Identificación">
@@ -144,6 +144,8 @@ export default function ClienteFormPage() {
             <AddressAutocomplete
               key={isEdit ? `edit-${cliente?.id}` : 'new'}
               defaultValue={cliente?.domicilio ?? ''}
+              name="domicilio_raw"
+              onChange={setDomicilio}
               onSelect={handleAddress}
               placeholder="Buscá la dirección…"
             />
@@ -248,8 +250,8 @@ export default function ClienteFormPage() {
   )
 }
 
-const IC  = 'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white'
-const ICS = 'w-full border border-stone-200 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 bg-white'
+const IC  = 'w-full rounded-xl border border-ui-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand'
+const ICS = 'w-full rounded-lg border border-ui-border bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-faint focus:outline-none focus:ring-1 focus:ring-brand'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

@@ -29,3 +29,18 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Client-provided raw documents — real business/client data, not meant for
+# git history (planillas, legajos, requerimientos con info del cliente real).
+# Siguen existiendo en disco para referencia local, solo no se suben.
+docs/Capacitacion S&H Torre San Martin 344 02.06.2026.pdf
+docs/Modelo Planilla presentismo Servyar completa.jpeg
+docs/Modelo Planilla presentismo Servyar.jpeg
+docs/Planilla Presentismo - BGH Central.xlsx
+docs/Servyar G&C - requerimientos.docx
+
+# Raw multi-MB source logo files (8MB+ combined) — only the processed
+# assets actually used by the app (public/LOGO2*.png, favicon.svg,
+# icon-192/512.png) belong in git.
+docs/logo-fuente-fondo-blanco.png
+docs/logo-fuente-transparente.png

@@ -25,7 +25,9 @@ function formatPeso(n: number) {
 export default function PresupuestoDetailPage() {
   const { id }   = useParams<{ id: string }>()
   const navigate  = useNavigate()
-  const { canManage, rol } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('presupuestos', 'editar')
+  const puedeEliminar = can('presupuestos', 'eliminar')
   const [confirmDel, setConfirmDel]       = useState(false)
   const [confirmAccion, setConfirmAccion] = useState<EstadoPresupuesto | null>(null)
 
@@ -54,24 +56,24 @@ export default function PresupuestoDetailPage() {
   }
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas pb-6">
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/presupuestos" className="text-teal-600 p-1 -ml-1">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
+        <Link to="/presupuestos" className="-ml-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
           <ArrowLeft size={20} />
         </Link>
-        <span className="flex-1 font-semibold text-slate-800 truncate">{presupuesto.nombre}</span>
+        <span className="flex-1 truncate font-semibold text-fg">{presupuesto.nombre}</span>
         {canManage && (
-          <Link to={`/presupuestos/${id}/editar`} className="text-teal-600 p-1 -mr-1">
+          <Link to={`/presupuestos/${id}/editar`} className="-mr-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
             <Pencil size={18} />
           </Link>
         )}
       </div>
 
-      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
+      <div className="space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {/* Header card */}
-        <div className="bg-white rounded-xl border border-stone-100 px-4 py-4">
+        <div className="rounded-2xl border border-ui-border bg-surface p-5 shadow-sm">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
               <FileText size={17} className="text-slate-500" />
@@ -199,7 +201,7 @@ export default function PresupuestoDetailPage() {
         )}
 
         {/* Eliminar */}
-        {(rol === 'admin' || rol === 'gerencia') && (
+        {puedeEliminar && (
           <div className="pt-2">
             {!confirmDel ? (
               <button onClick={() => setConfirmDel(true)}

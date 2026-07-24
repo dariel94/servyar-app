@@ -1,130 +1,128 @@
-import { Link } from 'react-router-dom'
-import { ArrowLeft, Plus, ShoppingCart } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, CheckCircle2, Clock3, PackageCheck, Plus, ShoppingCart, XCircle } from 'lucide-react'
+import PageHeader from '../../../../components/ui/PageHeader'
+import MetricCard from '../../../../components/ui/MetricCard'
+import ContentPanel from '../../../../components/ui/ContentPanel'
+import Toolbar from '../../../../components/ui/Toolbar'
+import DataTable, { type ColDef } from '../../../../components/ui/DataTable'
+import EmptyState from '../../../../components/ui/EmptyState'
+import StatusPill, { type StatusVariant } from '../../../../components/ui/StatusPill'
 import { usePedidos } from '../hooks/useMateriales'
-import { useAuth } from '../../../../hooks/useAuth'
-import type { EstadoPedido } from '../types'
+import type { EstadoPedido, PedidoMaterial } from '../types'
 
-const estadoConfig: Record<EstadoPedido, { label: string; style: string }> = {
-  borrador:   { label: 'Borrador',   style: 'bg-stone-100 text-slate-500 border-stone-200'      },
-  pendiente:  { label: 'Pendiente',  style: 'bg-amber-50 text-amber-700 border-amber-200'        },
-  aprobado:   { label: 'Aprobado',   style: 'bg-emerald-50 text-emerald-700 border-emerald-200'  },
-  rechazado:  { label: 'Rechazado',  style: 'bg-red-50 text-red-600 border-red-200'              },
-  despachado: { label: 'En camino',  style: 'bg-blue-50 text-blue-700 border-blue-200'           },
-  entregado:  { label: 'Entregado',  style: 'bg-teal-50 text-teal-700 border-teal-200'           },
+const ESTADO_LABEL: Record<EstadoPedido, string> = {
+  borrador: 'Borrador', pendiente: 'Pendiente', aprobado: 'Aprobado',
+  rechazado: 'Rechazado', despachado: 'En camino', entregado: 'Entregado',
 }
+const ESTADO_VARIANT: Record<EstadoPedido, StatusVariant> = {
+  borrador: 'off', pendiente: 'warn', aprobado: 'ok', rechazado: 'crit', despachado: 'info', entregado: 'ok',
+}
+type Filtro = 'todos' | EstadoPedido
+
+const COLS: ColDef<PedidoMaterial>[] = [
+  {
+    key: 'id', header: 'Pedido', width: 130,
+    render: pedido => <span className="font-tabular font-medium text-fg">#{pedido.id.slice(-6).toUpperCase()}</span>,
+  },
+  { key: 'solicitante_nombre', header: 'Solicitante', sortable: true, render: pedido => pedido.solicitante_nombre || '—' },
+  {
+    key: 'items', header: 'Ítems', width: 90,
+    render: pedido => <span className="font-tabular text-fg-muted">{pedido.items?.length ?? 0}</span>,
+  },
+  {
+    key: 'observaciones', header: 'Observaciones',
+    render: pedido => <span className="block max-w-80 truncate text-fg-muted">{pedido.observaciones || '—'}</span>,
+  },
+  {
+    key: 'estado', header: 'Estado', width: 130,
+    render: pedido => <StatusPill variant={ESTADO_VARIANT[pedido.estado] ?? 'off'}>{ESTADO_LABEL[pedido.estado] ?? pedido.estado}</StatusPill>,
+  },
+]
 
 export default function PedidosPage() {
-  const { data: pedidos = [], isLoading } = usePedidos()
-  const { canManage } = useAuth()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const servicioId = params.get('servicio') ?? ''
+  const query = servicioId ? `?servicio=${servicioId}` : ''
+  const { data: todos = [], isLoading } = usePedidos()
+  const pedidos = servicioId ? todos.filter(pedido => pedido.servicio === servicioId) : []
+  const [search, setSearch] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('todos')
 
-  const pendientes = pedidos.filter(p => p.estado === 'pendiente').length
+  const count = (estado: EstadoPedido) => pedidos.filter(pedido => pedido.estado === estado).length
+  const filtered = pedidos.filter(pedido =>
+    (filtro === 'todos' || pedido.estado === filtro)
+    && (!search || `${pedido.id} ${pedido.solicitante_nombre} ${pedido.observaciones}`.toLowerCase().includes(search.toLowerCase())),
+  )
 
   return (
-    <div>
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/deposito" className="text-teal-600 p-1 -ml-1">
-          <ArrowLeft size={20} />
-        </Link>
-        <span className="flex-1 font-semibold text-slate-800">Pedidos de materiales</span>
-        <Link to="/deposito/pedidos/nuevo" className="text-teal-600 p-1 -mr-1">
-          <Plus size={22} />
-        </Link>
-      </div>
+    <div className="flex h-full flex-col bg-canvas">
+      <PageHeader
+        Icon={ShoppingCart}
+        title="Pedidos de materiales"
+        count={pedidos.length}
+        subtitle="Solicitudes y seguimiento de abastecimiento"
+        actions={
+          <div className="flex items-center gap-2">
+            <Link to="/deposito" className="rounded-lg p-2 text-fg-muted hover:bg-surface-hover" aria-label="Volver"><ArrowLeft size={16} /></Link>
+            {servicioId && (
+              <Link to={`/deposito/pedidos/nuevo${query}`} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-[13px] font-medium text-white">
+                <Plus size={14} /> Nuevo
+              </Link>
+            )}
+          </div>
+        }
+      />
 
-      {canManage && pendientes > 0 && (
-        <div className="px-4 py-3 bg-amber-50 border-b border-amber-200">
-          <p className="text-xs font-semibold text-amber-700">
-            {pendientes} pedido{pendientes !== 1 ? 's' : ''} esperando aprobación
-          </p>
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 lg:min-h-0 lg:overflow-hidden lg:px-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MetricCard Icon={ShoppingCart} label="Total" value={pedidos.length} />
+          <MetricCard Icon={Clock3} label="Pendientes" value={count('pendiente')} tone="warn" />
+          <MetricCard Icon={CheckCircle2} label="Aprobados" value={count('aprobado')} tone="ok" />
+          <MetricCard Icon={PackageCheck} label="Entregados" value={count('entregado')} tone="ok" />
         </div>
-      )}
 
-      {isLoading && <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>}
-
-      {!isLoading && pedidos.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-20 text-slate-300">
-          <ShoppingCart size={44} strokeWidth={1} />
-          <p className="text-sm text-slate-400">Sin pedidos registrados</p>
-          <Link to="/deposito/pedidos/nuevo" className="text-teal-600 text-sm font-medium">
-            Crear el primero
-          </Link>
-        </div>
-      )}
-
-      {/* Mobile cards */}
-      <div className="lg:hidden divide-y divide-stone-100">
-        {pedidos.map(p => {
-          const est = estadoConfig[p.estado]
-          return (
-            <Link key={p.id} to={`/deposito/pedidos/${p.id}`}
-              className="flex items-center gap-3.5 bg-white px-4 py-4 active:bg-stone-50 transition-colors">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-slate-800 text-sm">
-                    Pedido #{p.id.slice(-6).toUpperCase()}
-                  </p>
-                  <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${est.style}`}>
-                    {est.label}
+        {!servicioId ? (
+          <EmptyState Icon={ShoppingCart} title="Seleccioná un servicio desde Depósito" />
+        ) : (
+          <ContentPanel className="flex min-h-0 flex-1 flex-col">
+            <Toolbar
+              search={search}
+              onSearch={setSearch}
+              searchPlaceholder="Buscar pedido o solicitante…"
+              segments={[
+                { value: 'todos', label: `Todos (${pedidos.length})` },
+                { value: 'pendiente', label: `Pendientes (${count('pendiente')})` },
+                { value: 'aprobado', label: `Aprobados (${count('aprobado')})` },
+                { value: 'despachado', label: `En camino (${count('despachado')})` },
+                { value: 'entregado', label: `Entregados (${count('entregado')})` },
+                { value: 'rechazado', label: `Rechazados (${count('rechazado')})` },
+              ]}
+              activeSegment={filtro}
+              onSegment={value => setFiltro(value as Filtro)}
+            />
+            <div className="space-y-3 p-3 lg:hidden">
+              {!isLoading && filtered.length === 0 && <EmptyState Icon={XCircle} title="No hay pedidos para los filtros seleccionados" />}
+              {filtered.map(pedido => (
+                <Link key={pedido.id} to={`/deposito/pedidos/${pedido.id}${query}`} className="flex items-center gap-3 rounded-xl border border-ui-border bg-surface p-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-bg text-brand"><ShoppingCart size={17} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold text-fg">Pedido #{pedido.id.slice(-6).toUpperCase()}</span>
+                    <span className="block truncate text-[11px] text-fg-muted">{pedido.solicitante_nombre || 'Sin solicitante'} · {pedido.items?.length ?? 0} ítems</span>
                   </span>
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {p.solicitante_nombre} · {p.items?.length ?? 0} ítem{(p.items?.length ?? 0) !== 1 ? 's' : ''}
-                </p>
-                {p.observaciones && (
-                  <p className="text-xs text-slate-400 italic truncate mt-0.5">{p.observaciones}</p>
-                )}
-              </div>
-            </Link>
-          )
-        })}
+                  <StatusPill variant={ESTADO_VARIANT[pedido.estado] ?? 'off'}>{ESTADO_LABEL[pedido.estado] ?? pedido.estado}</StatusPill>
+                </Link>
+              ))}
+            </div>
+            <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+              <DataTable cols={COLS} rows={filtered} loading={isLoading}
+                onRowClick={pedido => navigate(`/deposito/pedidos/${pedido.id}${query}`)}
+                emptyMessage="No hay pedidos para los filtros seleccionados" className="flex-1" />
+            </div>
+          </ContentPanel>
+        )}
       </div>
-
-      {/* Desktop table */}
-      {pedidos.length > 0 && (
-        <div className="hidden lg:block">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-stone-100 bg-stone-50">
-                <th className="text-left text-xs font-medium text-slate-500 px-8 py-3">Pedido</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Solicitante</th>
-                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Ítems</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Observaciones</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3 pr-8">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {pedidos.map(p => {
-                const est = estadoConfig[p.estado]
-                const itemCount = p.items?.length ?? 0
-                return (
-                  <tr key={p.id} className="bg-white hover:bg-stone-50 transition-colors cursor-pointer"
-                    onClick={() => window.location.href = `/deposito/pedidos/${p.id}`}>
-                    <td className="px-8 py-3.5">
-                      <p className="text-sm font-semibold text-slate-800">
-                        #{p.id.slice(-6).toUpperCase()}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3.5 text-sm text-slate-600">
-                      {p.solicitante_nombre || <span className="text-slate-300">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 text-sm text-slate-600 text-right">
-                      {itemCount > 0 ? itemCount : <span className="text-slate-300">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-400 italic max-w-[280px] truncate">
-                      {p.observaciones || <span className="not-italic text-slate-300">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 pr-8">
-                      <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${est.style}`}>
-                        {est.label}
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
     </div>
   )
 }

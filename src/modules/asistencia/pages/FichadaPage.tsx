@@ -1,20 +1,33 @@
 import { useState, useMemo } from 'react'
 import {
   LogIn, LogOut, MapPin, Loader2, AlertCircle, CheckCircle2,
-  Clock, ChevronDown, List, Pencil, Trash2, X, Check,
+  Clock, ChevronDown, ChevronUp, List, Pencil, Trash2, X, Check, CloudOff, Plus,
 } from 'lucide-react'
 import { useAuth } from '../../../hooks/useAuth'
-import { useEmpleadoByUsuario } from '../../personal/hooks/useEmpleados'
+import { useEmpleadoByUsuario, useEmpleadosACargo } from '../../personal/hooks/useEmpleados'
 import {
   useUltimaFichada, useCreateFichada, useFichadasPropias,
   useFichadasHistorial, useUpdateFichada, useDeleteFichada,
 } from '../hooks/useAsistencia'
-import { useAsignacionesFichaje } from '../../asignaciones/hooks/useAsignaciones'
+import { useTurnosFichaje } from '../../turnos/hooks/useTurnos'
+import { useCreateHHEE } from '../../hhee/hooks/useHHEE'
+import type { TipoHHEE, HHEE } from '../../hhee/types'
 import { distanciaMetros, formatDistancia } from '../../../utils/geo'
+import { encolarFichada } from '../../../lib/offlineQueue'
 import type { TipoFichada, Asistencia } from '../types'
-import type { AsignacionServicioExpand } from '../../asignaciones/types'
+import type { CreateFichadaData } from '../api'
+import type { Servicio } from '../../servicios/types'
+import type { Empleado } from '../../personal/types'
 import MiniMap from '../../../components/MiniMap'
-import type { Asignacion } from '../../asignaciones/types'
+import BuscadorPersona from '../../../components/ui/BuscadorPersona'
+import FotoOvalo from '../../../components/ui/FotoOvalo'
+import type { Turno } from '../../turnos/types'
+
+const TIPO_HHEE_CONFIG: Record<TipoHHEE, string> = {
+  parte_a_50:  'Parte A 50% (días hábiles)',
+  parte_a_100: 'Parte A 100% (feriados/domingos)',
+  parte_b:     'Parte B (no remunerativa)',
+}
 
 // ── Utilidades ────────────────────────────────────────────────────────────────
 
@@ -56,8 +69,15 @@ function fromDatetimeLocal(s: string) {
   return s.replace('T', ' ') + ':00'
 }
 
+/** true si el fallo es de conectividad (no una respuesta real del servidor) — se encola offline */
+function esErrorDeRed(err: unknown): boolean {
+  if (!navigator.onLine) return true
+  const status = (err as { status?: number })?.status
+  return status === 0
+}
+
 /** Devuelve true si el servicio está activo y hoy cae dentro de su rango de fechas */
-function esServicioVigente(s: AsignacionServicioExpand): boolean {
+function esServicioVigente(s: Servicio): boolean {
   const hoy         = new Date().toISOString().slice(0, 10)
   const fechaInicio = s.fecha_inicio?.slice(0, 10) ?? ''
   const fechaFin    = s.fecha_fin?.slice(0, 10) ?? ''
@@ -70,13 +90,27 @@ function esServicioVigente(s: AsignacionServicioExpand): boolean {
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function FichadaPage() {
-  const { user } = useAuth()
+  const { user, rol } = useAuth()
   const [tab, setTab] = useState<Tab>('fichar')
+  const [empleadoObjetivoId, setEmpleadoObjetivoId] = useState('')
 
-  const { data: empleado, isLoading: loadingEmpleado } = useEmpleadoByUsuario(user?.id ?? '')
-  const { data: asignaciones = [], isLoading: loadingAsig } = useAsignacionesFichaje(empleado?.id ?? '')
+  const esEncargado = rol === 'encargado'
 
-  if (loadingEmpleado) {
+  const { data: empleadoPropio, isLoading: loadingEmpleadoPropio } = useEmpleadoByUsuario(user?.id ?? '')
+  const { data: empleadosACargo = [], isLoading: loadingACargo } =
+    useEmpleadosACargo(esEncargado ? (empleadoPropio?.id ?? '') : '')
+
+  // Si solo hay una persona a cargo, se preselecciona — igual que el servicio único.
+  const empleadoObjetivoIdEfectivo =
+    empleadoObjetivoId || (empleadosACargo.length === 1 ? empleadosACargo[0].id : '')
+
+  const empleado: Empleado | undefined = esEncargado
+    ? empleadosACargo.find(e => e.id === empleadoObjetivoIdEfectivo)
+    : empleadoPropio ?? undefined
+
+  const { data: turnos = [], isLoading: loadingAsig } = useTurnosFichaje(empleado?.id ?? '')
+
+  if (loadingEmpleadoPropio) {
     return (
       <div className="flex items-center justify-center py-32">
         <Loader2 size={24} className="animate-spin text-teal-500" />
@@ -84,7 +118,7 @@ export default function FichadaPage() {
     )
   }
 
-  if (!empleado) {
+  if (!empleadoPropio) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-24 px-6 text-center">
         <div className="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center">
@@ -102,6 +136,33 @@ export default function FichadaPage() {
 
   return (
     <div>
+      {/* Selector de empleado — solo Encargado */}
+      {esEncargado && (
+        <div className="px-4 lg:px-8 py-3 bg-white border-b border-stone-100">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
+            Fichar por
+          </p>
+          {loadingACargo ? (
+            <p className="text-sm text-slate-400">Cargando tu equipo…</p>
+          ) : empleadosACargo.length === 0 ? (
+            <p className="text-sm text-amber-600">
+              No tenés empleados a cargo en ningún servicio.
+            </p>
+          ) : (
+            <BuscadorPersona
+              personas={empleadosACargo.map(e => ({
+                id: e.id,
+                nombre: `${e.apellido}, ${e.nombre}`,
+                sub: e.puesto || undefined,
+              }))}
+              value={empleadoObjetivoIdEfectivo}
+              onChange={setEmpleadoObjetivoId}
+              placeholder="Buscar empleado…"
+            />
+          )}
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex bg-white border-b border-stone-200 sticky top-0 z-10">
         {([
@@ -120,17 +181,23 @@ export default function FichadaPage() {
         ))}
       </div>
 
-      {tab === 'fichar'
-        ? <TabFichar
-            empleado={empleado}
-            asignaciones={asignaciones}
-            loadingAsig={loadingAsig}
-          />
-        : <TabMisFichajes
-            empleadoId={empleado.id}
-            asignaciones={asignaciones}
-          />
-      }
+      {!empleado ? (
+        <div className="py-20 text-center text-sm text-slate-400">
+          Elegí un empleado para continuar
+        </div>
+      ) : tab === 'fichar' ? (
+        <TabFichar
+          empleado={empleado}
+          turnos={turnos}
+          loadingAsig={loadingAsig}
+          registradoPorId={esEncargado ? user?.id : undefined}
+        />
+      ) : (
+        <TabMisFichajes
+          empleadoId={empleado.id}
+          turnos={turnos}
+        />
+      )}
     </div>
   )
 }
@@ -139,30 +206,37 @@ export default function FichadaPage() {
 
 function TabFichar({
   empleado,
-  asignaciones,
+  turnos,
   loadingAsig,
+  registradoPorId,
 }: {
-  empleado: NonNullable<ReturnType<typeof useEmpleadoByUsuario>['data']>
-  asignaciones: Asignacion[]
+  empleado: Empleado
+  turnos: Turno[]
   loadingAsig: boolean
+  registradoPorId?: string
 }) {
   const [gpsError, setGpsError]     = useState<string | null>(null)
   const [fichando, setFichando]     = useState(false)
-  const [fichadoOk, setFichadoOk]   = useState<{ tipo: TipoFichada; distancia?: number } | null>(null)
+  const [fichadoOk, setFichadoOk]   = useState<{ tipo: TipoFichada; distancia?: number; encolado?: boolean } | null>(null)
   const [servicioId, setServicioId] = useState<string>('')
+  const [foto, setFoto]             = useState<File | null>(null)
+  const [showExtraForm, setShowExtraForm] = useState(false)
+  const [extraOk, setExtraOk]             = useState(false)
 
+  const { user } = useAuth()
   const { data: ultima, isLoading: loadingUltima } = useUltimaFichada(empleado.id)
   const { data: fichadasHoy }                      = useFichadasPropias(empleado.id, fechaHoy())
-  const crear = useCreateFichada()
+  const crear     = useCreateFichada()
+  const crearHHEE = useCreateHHEE(empleado.id)
 
-  const asignacionesVigentes = asignaciones.filter(a =>
+  const turnosVigentes = turnos.filter(a =>
     a.expand?.servicio ? esServicioVigente(a.expand.servicio) : true,
   )
 
   const servicioSeleccionado =
     servicioId
-      ? asignacionesVigentes.find(a => a.servicio === servicioId)
-      : asignacionesVigentes.length === 1 ? asignacionesVigentes[0] : undefined
+      ? turnosVigentes.find(a => a.servicio === servicioId)
+      : turnosVigentes.length === 1 ? turnosVigentes[0] : undefined
 
   const proximoTipo: TipoFichada = ultima?.tipo === 'entrada' ? 'salida' : 'entrada'
 
@@ -190,15 +264,34 @@ function TabFichar({
         if (!isNaN(sLat) && !isNaN(sLng)) distancia = distanciaMetros(lat, lng, sLat, sLng)
       }
 
-      await crear.mutateAsync({
+      const data: CreateFichadaData = {
         empleado:         empleado.id,
         tipo:             proximoTipo,
         latitud:          lat,
         longitud:         lng,
         servicio:         servicioSeleccionado?.servicio,
         distancia_metros: distancia,
-      })
-      setFichadoOk({ tipo: proximoTipo, distancia })
+        foto:             foto ?? undefined,
+        registrado_por:   registradoPorId,
+      }
+
+      if (!navigator.onLine) {
+        await encolarFichada(data)
+        setFichadoOk({ tipo: proximoTipo, distancia, encolado: true })
+      } else {
+        try {
+          await crear.mutateAsync(data)
+          setFichadoOk({ tipo: proximoTipo, distancia })
+        } catch (err) {
+          if (esErrorDeRed(err)) {
+            await encolarFichada(data)
+            setFichadoOk({ tipo: proximoTipo, distancia, encolado: true })
+          } else {
+            throw err
+          }
+        }
+      }
+      setFoto(null)
     } catch (err: unknown) {
       if (err instanceof GeolocationPositionError) {
         setGpsError(
@@ -216,8 +309,31 @@ function TabFichar({
     }
   }
 
+  function handleSubmitExtra(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!user?.id) return
+    const fd = new FormData(e.currentTarget)
+    const data: Partial<HHEE> = {
+      empleado:      empleado.id,
+      fecha:         fechaHoy(),
+      tipo:          fd.get('tipo') as TipoHHEE,
+      horas:         Number(fd.get('horas')) || 0,
+      servicio:      servicioSeleccionado?.servicio,
+      observaciones: fd.get('observaciones') as string,
+      estado:        'pendiente',
+      creado_por:    user.id,
+    }
+    crearHHEE.mutate(data, {
+      onSuccess: () => {
+        setShowExtraForm(false)
+        setExtraOk(true)
+        ;(e.target as HTMLFormElement).reset()
+      },
+    })
+  }
+
   const isEntrada   = proximoTipo === 'entrada'
-  const puedefichar = !loadingAsig && (asignaciones.length === 0 || !!servicioSeleccionado)
+  const puedefichar = !loadingAsig && !!foto && (turnos.length === 0 || !!servicioSeleccionado)
 
   const historialJSX = fichadasHoy && fichadasHoy.length > 0 ? (
     <div>
@@ -308,7 +424,7 @@ function TabFichar({
           </div>
 
           {/* Selector de servicio */}
-          {!loadingAsig && asignacionesVigentes.length > 1 && (
+          {!loadingAsig && turnosVigentes.length > 1 && (
             <div>
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
                 ¿En cuál servicio estás?
@@ -320,7 +436,7 @@ function TabFichar({
                   className="w-full border border-stone-200 rounded-xl px-3 py-3 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
                 >
                   <option value="">Seleccionar servicio…</option>
-                  {asignacionesVigentes.map(a => (
+                  {turnosVigentes.map(a => (
                     <option key={a.id} value={a.servicio}>
                       {a.expand?.servicio?.nombre ?? a.servicio}
                       {a.expand?.servicio?.nombre_localizacion ? ` — ${a.expand.servicio.nombre_localizacion}` : ''}
@@ -352,8 +468,8 @@ function TabFichar({
             </div>
           )}
 
-          {/* Sin asignaciones */}
-          {!loadingAsig && asignaciones.length === 0 && (
+          {/* Sin turnos */}
+          {!loadingAsig && turnos.length === 0 && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-3">
               <AlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-700">
@@ -362,8 +478,8 @@ function TabFichar({
             </div>
           )}
 
-          {/* Tiene asignaciones pero ninguna vigente hoy */}
-          {!loadingAsig && asignaciones.length > 0 && asignacionesVigentes.length === 0 && (
+          {/* Tiene turnos pero ninguno vigente hoy */}
+          {!loadingAsig && turnos.length > 0 && turnosVigentes.length === 0 && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-3">
               <AlertCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-700">
@@ -372,11 +488,25 @@ function TabFichar({
             </div>
           )}
 
+          {/* Foto óvalo */}
+          {!fichadoOk && (
+            <div>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 text-center">
+                Foto obligatoria
+              </p>
+              <FotoOvalo onChange={setFoto} />
+            </div>
+          )}
+
           {/* Botón principal */}
           {fichadoOk ? (
             <div className="flex flex-col items-center gap-3 py-4">
-              <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center">
-                <CheckCircle2 size={36} className="text-teal-500" strokeWidth={1.5} />
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
+                fichadoOk.encolado ? 'bg-amber-50' : 'bg-teal-50'
+              }`}>
+                {fichadoOk.encolado
+                  ? <CloudOff size={32} className="text-amber-500" strokeWidth={1.5} />
+                  : <CheckCircle2 size={36} className="text-teal-500" strokeWidth={1.5} />}
               </div>
               <div className="text-center">
                 <p className="font-semibold text-slate-800">
@@ -385,6 +515,11 @@ function TabFichar({
                 <p className="text-sm text-slate-400 mt-0.5">
                   {new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
+                {fichadoOk.encolado && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    Sin conexión — se va a sincronizar automáticamente cuando vuelva internet.
+                  </p>
+                )}
                 {fichadoOk.distancia !== undefined && (
                   <p className="flex items-center justify-center gap-1 text-xs text-slate-400 mt-1">
                     <MapPin size={11} />
@@ -426,6 +561,66 @@ function TabFichar({
             </div>
           )}
 
+          {/* Cargar Extra — solicitud de HHEE en estado pendiente (Fase 8) */}
+          {!showExtraForm && !extraOk && (
+            <button
+              onClick={() => setShowExtraForm(true)}
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-dashed border-stone-300 text-sm font-medium text-slate-500 active:bg-stone-50 transition-colors"
+            >
+              <Plus size={15} /> Cargar Extra
+            </button>
+          )}
+
+          {extraOk && (
+            <div className="flex items-center gap-2 justify-center py-2 text-sm text-emerald-700">
+              <CheckCircle2 size={16} />
+              Solicitud enviada — queda pendiente de aprobación.
+            </div>
+          )}
+
+          {showExtraForm && (
+            <form onSubmit={handleSubmitExtra} className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-stone-50 border-b border-stone-100">
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Cargar Extra de hoy</p>
+                <button type="button" onClick={() => setShowExtraForm(false)} className="text-slate-400">
+                  <ChevronUp size={16} />
+                </button>
+              </div>
+              <div className="px-4 py-3 space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-500 mb-1.5">Tipo *</label>
+                  <select name="tipo" required defaultValue=""
+                    className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white">
+                    <option value="" disabled>Seleccionar…</option>
+                    {(Object.entries(TIPO_HHEE_CONFIG) as [TipoHHEE, string][]).map(([k, label]) => (
+                      <option key={k} value={k}>{label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-500 mb-1.5">Cantidad de horas *</label>
+                  <input name="horas" type="number" min="0.5" step="0.5" required placeholder="0"
+                    className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-500 mb-1.5">Observaciones</label>
+                  <input name="observaciones" type="text" placeholder="Motivo…"
+                    className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white" />
+                </div>
+
+                {crearHHEE.error && (
+                  <p className="text-xs text-red-600 font-medium">No se pudo enviar la solicitud. Intentá de nuevo.</p>
+                )}
+
+                <button type="submit" disabled={crearHHEE.isPending}
+                  className="w-full flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-60 active:bg-teal-700 transition-colors">
+                  {crearHHEE.isPending && <Loader2 size={14} className="animate-spin" />}
+                  {crearHHEE.isPending ? 'Enviando…' : 'Enviar solicitud'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* Historial del día — solo mobile */}
           {historialJSX && <div className="lg:hidden">{historialJSX}</div>}
         </div>
@@ -449,10 +644,10 @@ function TabFichar({
 
 function TabMisFichajes({
   empleadoId,
-  asignaciones,
+  turnos,
 }: {
   empleadoId: string
-  asignaciones: Asignacion[]
+  turnos: Turno[]
 }) {
   const [fechaDesde, setFechaDesde] = useState(primerDiaMes)
   const [fechaHasta, setFechaHasta] = useState(fechaHoy)
@@ -667,7 +862,7 @@ function TabMisFichajes({
                           </div>
 
                           {/* Servicio */}
-                          {asignaciones.length > 0 && (
+                          {turnos.length > 0 && (
                             <div>
                               <p className="text-xs text-slate-400 mb-1.5">Servicio</p>
                               <div className="relative">
@@ -677,7 +872,7 @@ function TabMisFichajes({
                                   className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800"
                                 >
                                   <option value="">Sin servicio</option>
-                                  {asignaciones.map(a => (
+                                  {turnos.map(a => (
                                     <option key={a.id} value={a.servicio}>
                                       {a.expand?.servicio?.nombre ?? a.servicio}
                                     </option>

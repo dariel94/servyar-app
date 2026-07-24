@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { MapPin, Plus, Camera, X, ChevronRight, Trash2, Clock, CheckCircle2 } from 'lucide-react'
-import { useVisitas, useCreateVisita, useDeleteVisita } from '../hooks/useSupervision'
+import { useVisitas, useVisitasByServicio, useCreateVisita, useDeleteVisita } from '../hooks/useSupervision'
 import { useServicios }  from '../../servicios/hooks/useServicios'
+import { useReclamos }   from '../../reclamos/hooks/useReclamos'
 import { useAuth }       from '../../../hooks/useAuth'
 import type { Visita }   from '../types'
 
@@ -18,62 +19,85 @@ function mapsUrl(lat: number, lng: number) {
 }
 
 // ── Vista lista ───────────────────────────────────────────────────────────────
+// Unificado con el VisitasTab que antes vivía en servicios/components (Fase 6)
+// — este es el que queda: tiene geo+foto y ahora acepta un servicioId opcional
+// para usarse embebido en ServicioDetailPage además de la vista global /supervision.
 
 type View = 'list' | 'new'
 
-export default function VisitasTab() {
+interface Props { servicioId?: string }
+
+export default function VisitasTab({ servicioId }: Props) {
+  const { can } = useAuth()
+  const puedeCrear = can('supervision', 'crear')
   const [view, setView] = useState<View>('list')
   return view === 'list'
-    ? <VisitasList onNew={() => setView('new')} />
-    : <NuevaVisitaForm onBack={() => setView('list')} />
+    ? <VisitasList servicioId={servicioId} onNew={puedeCrear ? () => setView('new') : undefined} />
+    : <NuevaVisitaForm servicioId={servicioId} onBack={() => setView('list')} />
 }
 
-function VisitasList({ onNew }: { onNew: () => void }) {
-  const { data: visitas = [], isLoading } = useVisitas()
-  const { mutate: del }                   = useDeleteVisita()
+function VisitasList({ servicioId, onNew }: { servicioId?: string; onNew?: () => void }) {
+  const { can }       = useAuth()
+  const puedeEliminar = can('supervision', 'editar')
+  const global    = useVisitas()
+  const delServicio = useVisitasByServicio(servicioId ?? '')
+  const { data: visitas = [], isLoading } = servicioId ? delServicio : global
+  const { mutate: del } = useDeleteVisita()
 
   if (isLoading) return <p className="text-center text-slate-400 py-12 text-sm">Cargando…</p>
 
   return (
-    <div>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">Supervisión</p>
+          <h2 className="mt-1 text-lg font-semibold text-slate-800">Visitas registradas</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            {visitas.length} visita{visitas.length !== 1 ? 's' : ''} con observaciones y ubicación.
+          </p>
+        </div>
+        {onNew && (
+          <button
+            onClick={onNew}
+            className="flex min-h-10 items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700"
+          >
+            <Plus size={16} /> Nueva visita
+          </button>
+        )}
+      </div>
       {visitas.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-16 text-center px-6">
-          <MapPin size={40} strokeWidth={1} className="text-slate-200" />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-200 bg-white px-6 py-16 text-center">
+          <span className="rounded-full bg-stone-50 p-4"><MapPin size={36} strokeWidth={1.3} className="text-slate-300" /></span>
           <p className="text-sm text-slate-400">No hay visitas registradas</p>
           <p className="text-xs text-slate-300">Registrá la primera visita al cliente</p>
         </div>
       )}
 
-      <div className="divide-y divide-stone-100">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {visitas.map(v => (
-          <VisitaRow key={v.id} visita={v} onDelete={() => del(v.id)} />
+          <VisitaRow key={v.id} visita={v} showServicio={!servicioId} puedeEliminar={puedeEliminar} onDelete={() => del(v.id)} />
         ))}
       </div>
 
-      {/* FAB */}
-      <button
-        onClick={onNew}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-teal-600 text-white rounded-full flex items-center justify-center hover:bg-teal-700 active:bg-teal-700 transition-colors z-20"
-        style={{ boxShadow: '0 8px 20px rgba(15,118,110,.3)' }}
-        aria-label="Nueva visita"
-      >
-        <Plus size={24} />
-      </button>
     </div>
   )
 }
 
-function VisitaRow({ visita: v, onDelete }: { visita: Visita; onDelete: () => void }) {
+function VisitaRow({
+  visita: v, showServicio, puedeEliminar, onDelete,
+}: {
+  visita: Visita; showServicio: boolean; puedeEliminar: boolean; onDelete: () => void
+}) {
   const [confirming, setConfirming] = useState(false)
   const servNombre = v.expand?.servicio?.nombre
 
   return (
-    <div className="bg-white px-4 py-3 flex items-start gap-3">
-      <div className="mt-0.5 shrink-0">
-        <MapPin size={15} className="text-teal-500" />
+    <div className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50">
+        <MapPin size={16} className="text-teal-600" />
       </div>
       <div className="flex-1 min-w-0">
-        {servNombre && (
+        {showServicio && servNombre && (
           <p className="text-xs font-semibold text-teal-700 truncate mb-0.5">{servNombre}</p>
         )}
         {v.observaciones && (
@@ -100,21 +124,23 @@ function VisitaRow({ visita: v, onDelete }: { visita: Visita; onDelete: () => vo
       </div>
 
       {/* Borrar */}
-      {confirming ? (
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => { onDelete(); setConfirming(false) }}
-            className="text-xs text-red-600 font-medium px-2 py-1 rounded bg-red-50"
-          >Eliminar</button>
-          <button
-            onClick={() => setConfirming(false)}
-            className="text-xs text-slate-500 px-2 py-1"
-          >Cancelar</button>
-        </div>
-      ) : (
-        <button onClick={() => setConfirming(true)} className="shrink-0 p-1.5 text-slate-300 active:text-red-400">
-          <Trash2 size={14} />
-        </button>
+      {puedeEliminar && (
+        confirming ? (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => { onDelete(); setConfirming(false) }}
+              className="text-xs text-red-600 font-medium px-2 py-1 rounded bg-red-50"
+            >Eliminar</button>
+            <button
+              onClick={() => setConfirming(false)}
+              className="text-xs text-slate-500 px-2 py-1"
+            >Cancelar</button>
+          </div>
+        ) : (
+          <button onClick={() => setConfirming(true)} className="shrink-0 p-1.5 text-slate-300 active:text-red-400">
+            <Trash2 size={14} />
+          </button>
+        )
       )}
     </div>
   )
@@ -122,14 +148,16 @@ function VisitaRow({ visita: v, onDelete }: { visita: Visita; onDelete: () => vo
 
 // ── Formulario nueva visita ───────────────────────────────────────────────────
 
-function NuevaVisitaForm({ onBack }: { onBack: () => void }) {
+function NuevaVisitaForm({ servicioId, onBack }: { servicioId?: string; onBack: () => void }) {
   const { user }                        = useAuth()
   const userId                          = (user as Record<string, unknown>)?.['id'] as string ?? ''
   const { data: servicios = [] }        = useServicios()
+  const { data: reclamos = [] }         = useReclamos()
   const { mutate: crear, isPending }    = useCreateVisita()
 
   const [obs,      setObs]      = useState('')
-  const [servicio, setServicio] = useState('')
+  const [servicio, setServicio] = useState(servicioId ?? '')
+  const [reclamo,  setReclamo]  = useState('')
   const [foto,     setFoto]     = useState<File | null>(null)
   const [preview,  setPreview]  = useState<string | null>(null)
   const [geo,      setGeo]      = useState<{ lat: number; lng: number } | null>(null)
@@ -174,6 +202,7 @@ function NuevaVisitaForm({ onBack }: { onBack: () => void }) {
       longitud:      geo?.lng ?? 0,
       fecha_hora,
       foto:          foto ?? undefined,
+      reclamo:       reclamo || undefined,
     }, {
       onSuccess: () => setDone(true),
     })
@@ -192,6 +221,10 @@ function NuevaVisitaForm({ onBack }: { onBack: () => void }) {
   }
 
   const serviciosActivos = servicios.filter(s => s.estado === 'activo')
+  // Reclamos candidatos: si hay un servicio elegido, solo los de ese servicio (o sin servicio)
+  const reclamosCandidatos = reclamos.filter(r =>
+    r.estado !== 'cerrado' && (!servicio || !r.servicio || r.servicio === servicio),
+  )
 
   return (
     <div>
@@ -205,22 +238,24 @@ function NuevaVisitaForm({ onBack }: { onBack: () => void }) {
 
       <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
 
-        {/* Servicio */}
-        <div>
-          <label className="block text-xs font-medium text-slate-500 mb-1.5">
-            Servicio (opcional)
-          </label>
-          <select
-            value={servicio}
-            onChange={e => setServicio(e.target.value)}
-            className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 bg-white"
-          >
-            <option value="">— Sin especificar —</option>
-            {serviciosActivos.map(s => (
-              <option key={s.id} value={s.id}>{s.nombre}</option>
-            ))}
-          </select>
-        </div>
+        {/* Servicio — oculto si ya viene fijado por el contexto (ServicioDetailPage) */}
+        {!servicioId && (
+          <div>
+            <label className="block text-xs font-medium text-slate-500 mb-1.5">
+              Servicio (opcional)
+            </label>
+            <select
+              value={servicio}
+              onChange={e => { setServicio(e.target.value); setReclamo('') }}
+              className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 bg-white"
+            >
+              <option value="">— Sin especificar —</option>
+              {serviciosActivos.map(s => (
+                <option key={s.id} value={s.id}>{s.nombre}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Observaciones */}
         <div>
@@ -235,6 +270,25 @@ function NuevaVisitaForm({ onBack }: { onBack: () => void }) {
             className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 resize-none"
           />
         </div>
+
+        {/* Reclamo asociado */}
+        {reclamosCandidatos.length > 0 && (
+          <div>
+            <label className="block text-xs font-medium text-slate-500 mb-1.5">
+              Reclamo asociado (opcional)
+            </label>
+            <select
+              value={reclamo}
+              onChange={e => setReclamo(e.target.value)}
+              className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 bg-white"
+            >
+              <option value="">— Sin asociar —</option>
+              {reclamosCandidatos.map(r => (
+                <option key={r.id} value={r.id}>{r.titulo}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* GPS */}
         <div className="bg-stone-50 rounded-xl px-4 py-3 flex items-center gap-3">

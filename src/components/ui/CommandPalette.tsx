@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Search, Users, Building2, Briefcase, FileText, Star,
+  Search, Users, Building2, Briefcase, FileText,
   ArrowRight, type LucideIcon,
 } from 'lucide-react'
 import { useEmpleados } from '../../modules/personal/hooks/useEmpleados'
 import { useClientes } from '../../modules/clientes/hooks/useClientes'
 import { useServicios } from '../../modules/servicios/hooks/useServicios'
 import { usePresupuestos } from '../../modules/presupuestos/hooks/usePresupuestos'
-import { useOperativos } from '../../modules/operativos/hooks/useOperativos'
 
 interface ResultItem {
   id: string
@@ -38,7 +37,6 @@ export default function CommandPalette({ open, onClose }: Props) {
   const { data: clientes     = [] } = useClientes()
   const { data: servicios    = [] } = useServicios()
   const { data: presupuestos = [] } = usePresupuestos()
-  const { data: operativos   = [] } = useOperativos()
 
   const results = useMemo<ResultItem[]>(() => {
     if (!query.trim()) return []
@@ -92,20 +90,8 @@ export default function CommandPalette({ open, onClose }: Props) {
         group: 'Presupuestos',
       }))
 
-    const ope: ResultItem[] = operativos
-      .filter(o => o.nombre.toLowerCase().includes(q) || (o.expand?.cliente?.razon_social ?? '').toLowerCase().includes(q))
-      .slice(0, MAX_PER_GROUP)
-      .map(o => ({
-        id:    `ope-${o.id}`,
-        label: o.nombre,
-        sub:   o.expand?.cliente?.nombre_fantasia || o.expand?.cliente?.razon_social || undefined,
-        to:    `/operativos/${o.id}`,
-        Icon:  Star,
-        group: 'Operativos',
-      }))
-
-    return [...emp, ...cli, ...srv, ...pre, ...ope]
-  }, [query, empleados, clientes, servicios, presupuestos, operativos])
+    return [...emp, ...cli, ...srv, ...pre]
+  }, [query, empleados, clientes, servicios, presupuestos])
 
   // Focus input on open; reset state on close
   useEffect(() => {
@@ -198,7 +184,6 @@ export default function CommandPalette({ open, onClose }: Props) {
                   { label: 'Clientes',     to: '/clientes',     Icon: Building2 },
                   { label: 'Servicios',    to: '/servicios',    Icon: Briefcase },
                   { label: 'Presupuestos', to: '/presupuestos', Icon: FileText  },
-                  { label: 'Operativos',   to: '/operativos',   Icon: Star      },
                 ].map(({ label, to, Icon }) => (
                   <button
                     key={to}

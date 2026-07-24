@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MapPin, Loader2 } from 'lucide-react'
+import { Loader2, MapPin } from 'lucide-react'
 import { initGoogleMaps, importLibrary } from '../../lib/googleMaps'
 
 export interface AddressResult {
@@ -10,6 +10,8 @@ export interface AddressResult {
 
 interface Props {
   defaultValue?: string
+  name?: string
+  onChange?: (value: string) => void
   onSelect: (result: AddressResult) => void
   placeholder?: string
 }
@@ -19,58 +21,88 @@ const inputBase =
 
 export default function AddressAutocomplete({
   defaultValue = '',
+  name,
+  onChange,
   onSelect,
   placeholder = 'Escribí la dirección…',
 }: Props) {
-  const inputRef    = useRef<HTMLInputElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const onChangeRef = useRef(onChange)
   const onSelectRef = useRef(onSelect)
-  const [value, setValue]     = useState(defaultValue)
+  const valueRef = useRef(defaultValue)
+  const [value, setValue] = useState(defaultValue)
   const [loading, setLoading] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [apiError, setApiError] = useState(false)
   const hasKey = initGoogleMaps()
 
+  useEffect(() => { onChangeRef.current = onChange }, [onChange])
   useEffect(() => { onSelectRef.current = onSelect }, [onSelect])
 
+  function updateValue(nextValue: string) {
+    valueRef.current = nextValue
+    setValue(nextValue)
+    onChangeRef.current?.(nextValue)
+  }
+
   useEffect(() => {
-    if (!hasKey || !inputRef.current) return
+    if (!hasKey || !hostRef.current) return
+
+    let disposed = false
+    let autocomplete: google.maps.places.PlaceAutocompleteElement | undefined
 
     setLoading(true)
     importLibrary('places')
       .then((placesLib: google.maps.PlacesLibrary) => {
-        setLoading(false)
-        if (!inputRef.current) return
+        if (disposed || !hostRef.current) return
 
-        const ac = new placesLib.Autocomplete(inputRef.current, {
-          types: ['address'],
-          componentRestrictions: { country: 'ar' },
-          fields: ['formatted_address', 'geometry'],
+        autocomplete = new placesLib.PlaceAutocompleteElement({
+          includedRegionCodes: ['ar'],
+          name: name ?? null,
+          placeholder,
+          requestedLanguage: 'es',
+          requestedRegion: 'ar',
         })
+        autocomplete.value = valueRef.current
+        autocomplete.className = 'servyar-address-autocomplete'
 
-        ac.addListener('place_changed', () => {
-          const place = ac.getPlace()
-          if (!place.geometry?.location) return
+        autocomplete.addEventListener('input', () => {
+          if (autocomplete) updateValue(autocomplete.value)
+        })
+        autocomplete.addEventListener('gmp-error', () => setApiError(true))
+        autocomplete.addEventListener('gmp-select', async event => {
+          const place = event.placePrediction.toPlace()
+          await place.fetchFields({ fields: ['formattedAddress', 'location'] })
+          if (!place.location) return
+
           const result: AddressResult = {
-            address: place.formatted_address ?? '',
-            lat:     place.geometry.location.lat().toFixed(6),
-            lng:     place.geometry.location.lng().toFixed(6),
+            address: place.formattedAddress ?? autocomplete?.value ?? '',
+            lat: place.location.lat().toFixed(6),
+            lng: place.location.lng().toFixed(6),
           }
-          setValue(result.address)
+          if (autocomplete) autocomplete.value = result.address
+          updateValue(result.address)
           onSelectRef.current(result)
         })
-      })
-      .catch(() => setLoading(false))
-  }, [hasKey])
 
-  // Sin API key → input de texto simple
-  if (!hasKey) {
-    return (
-      <input
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        placeholder={placeholder}
-        className={`${inputBase} px-3`}
-      />
-    )
-  }
+        hostRef.current.replaceChildren(autocomplete)
+        setReady(true)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!disposed) {
+          setApiError(true)
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      disposed = true
+      autocomplete?.remove()
+    }
+  }, [hasKey, name, placeholder])
+
+  const showPlainInput = !hasKey || apiError || !ready
 
   return (
     <div className="relative">
@@ -78,13 +110,17 @@ export default function AddressAutocomplete({
         size={15}
         className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10"
       />
-      <input
-        ref={inputRef}
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        placeholder={placeholder}
-        className={`${inputBase} pl-9 pr-9`}
-      />
+      <div ref={hostRef} className={showPlainInput ? 'hidden' : undefined} />
+      {showPlainInput && (
+        <input
+          name={name}
+          value={value}
+          onChange={event => updateValue(event.target.value)}
+          placeholder={placeholder}
+          className={`${inputBase} pl-9 pr-9`}
+          autoComplete="off"
+        />
+      )}
       {loading && (
         <Loader2
           size={14}

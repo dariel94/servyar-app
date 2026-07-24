@@ -1,28 +1,15 @@
 import { useState, useMemo } from 'react'
-import { useQuery }         from '@tanstack/react-query'
 import {
   ChevronLeft, ChevronRight,
   CheckCircle2, XCircle, AlertTriangle, MapPin, Clock,
   LogIn, LogOut, Loader2, CalendarDays,
 } from 'lucide-react'
-import { pb }                    from '../../../lib/pocketbase'
 import { useFichadasHistorial }  from '../hooks/useAsistencia'
-import type { Asistencia }       from '../types'
-import type { Asignacion }       from '../../asignaciones/types'
-
-// ── Umbrales de negocio ───────────────────────────────────────────────────────
-
-const ENTRADA_LIMITE_MIN  = 9 * 60 + 15   // 09:15 → tardanza
-const SALIDA_FT_MIN       = 16 * 60 + 45  // 16:45 → salida anticipada full_time
-const SALIDA_PT_MIN       = 12 * 60 + 45  // 12:45 → salida anticipada part_time
-const GEO_METROS          = 500           // distancia máxima aceptable
+import { useTurnosHistoricosByEmpleado } from '../../turnos/hooks/useTurnos'
+import { analizarDia, type DiaInfo } from '../utils/estadoDia'
+import { GEO_METROS } from '../constants'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function toMin(fechaHora: string) {
-  const d = new Date(fechaHora)
-  return d.getHours() * 60 + d.getMinutes()
-}
 
 function horaStr(fechaHora: string) {
   return new Date(fechaHora).toLocaleTimeString('es-AR', {
@@ -46,84 +33,6 @@ function hoyStr() {
   return new Date().toISOString().slice(0, 10)
 }
 
-// ── Análisis de un día ────────────────────────────────────────────────────────
-
-interface DiaInfo {
-  fecha:             string
-  tieneAsignacion:   boolean
-  turno:             'full_time' | 'part_time'
-  fichadas:          Asistencia[]
-  presente:          boolean
-  ausente:           boolean
-  tarde:             boolean
-  salidaAnticipada:  boolean
-  incompleto:        boolean   // entró pero no salió (día laboral pasado)
-  geoAlerta:         boolean
-  geoMaxMetros:      number
-}
-
-function analizarDia(
-  fecha:        string,
-  todasFichadas: Asistencia[],
-  asignaciones:  Asignacion[],
-  hoy:           string,
-): DiaInfo {
-  const esHoy   = fecha === hoy
-  const esFuturo = fecha > hoy
-
-  const fDelDia = todasFichadas.filter(f => f.fecha_hora.slice(0, 10) === fecha)
-
-  // ¿Tenía asignación activa en esa fecha?
-  const asigDelDia = asignaciones.filter(a => {
-    const desde = a.fecha_desde?.slice(0, 10) ?? ''
-    const hasta = a.fecha_hasta?.slice(0, 10) ?? ''
-    return desde && fecha >= desde && (!hasta || fecha <= hasta)
-  })
-  const tieneAsignacion = asigDelDia.length > 0
-  const turno = (asigDelDia[0]?.turno ?? 'full_time') as 'full_time' | 'part_time'
-
-  const entradas = fDelDia.filter(f => f.tipo === 'entrada').sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora))
-  const salidas  = fDelDia.filter(f => f.tipo === 'salida').sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora))
-
-  const presente = entradas.length > 0
-  const ausente  = tieneAsignacion && !presente && !esFuturo
-
-  const primeraEntrada = entradas[0]
-  const ultimaSalida   = salidas.at(-1)
-
-  const tarde = presente && !!primeraEntrada && toMin(primeraEntrada.fecha_hora) > ENTRADA_LIMITE_MIN
-
-  const salidaLimite   = turno === 'part_time' ? SALIDA_PT_MIN : SALIDA_FT_MIN
-  const salidaAnticipada = !!ultimaSalida && toMin(ultimaSalida.fecha_hora) < salidaLimite
-
-  // Incompleto: entró pero no registró salida, y el día ya pasó (no hoy)
-  const incompleto = presente && salidas.length === 0 && !esHoy && !esFuturo
-
-  const maxDist    = Math.max(0, ...fDelDia.map(f => f.distancia_metros ?? 0))
-  const geoAlerta  = maxDist > GEO_METROS
-
-  return {
-    fecha, tieneAsignacion, turno, fichadas: fDelDia,
-    presente, ausente, tarde, salidaAnticipada, incompleto, geoAlerta,
-    geoMaxMetros: maxDist,
-  }
-}
-
-// ── Hook: todas las asignaciones del empleado (sin filtro activa) ─────────────
-
-function useAsignacionesHistoricas(empleadoId: string) {
-  return useQuery({
-    queryKey: ['asignaciones', 'historicas', empleadoId],
-    queryFn:  () =>
-      pb.collection('asignaciones').getFullList<Asignacion>({
-        filter:     `empleado = '${empleadoId}'`,
-        sort:       'fecha_desde',
-        requestKey: null,
-      }),
-    enabled: !!empleadoId,
-  })
-}
-
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function AsistenciaEmpleadoTab({ empleadoId }: { empleadoId: string }) {
@@ -139,19 +48,19 @@ export default function AsistenciaEmpleadoTab({ empleadoId }: { empleadoId: stri
     return last > hoy ? hoy : last  // no proyectar hacia el futuro
   })()
 
-  const { data: fichadas = [],    isLoading: loadFich  } = useFichadasHistorial(empleadoId, primerDia, ultimoDia)
-  const { data: asignaciones = [], isLoading: loadAsig } = useAsignacionesHistoricas(empleadoId)
+  const { data: fichadas = [], isLoading: loadFich } = useFichadasHistorial(empleadoId, primerDia, ultimoDia)
+  const { data: turnos   = [], isLoading: loadAsig } = useTurnosHistoricosByEmpleado(empleadoId)
 
   const dias = useMemo(() => {
     return diasDelMes(year, month)
       .filter(d => d <= hoy)  // solo días pasados o hoy
-      .map(d => analizarDia(d, fichadas, asignaciones, hoy))
-  }, [year, month, fichadas, asignaciones, hoy])
+      .map(d => analizarDia(d, fichadas, turnos, hoy))
+  }, [year, month, fichadas, turnos, hoy])
 
   // ── Métricas del mes ──────────────────────────────────────────────────────
 
   const metricas = useMemo(() => {
-    const laborables      = dias.filter(d => d.tieneAsignacion)
+    const laborables      = dias.filter(d => d.esDiaLaboral)
     const presentes       = laborables.filter(d => d.presente)
     const ausencias       = laborables.filter(d => d.ausente)
     const tardanzas       = laborables.filter(d => d.tarde)
@@ -231,7 +140,7 @@ export default function AsistenciaEmpleadoTab({ empleadoId }: { empleadoId: stri
             <MetricaCard
               valor={String(metricas.tardanzas.length)}
               label="Llegadas tarde"
-              sub={`Límite 09:15`}
+              sub="Según horario asignado"
               color={metricas.tardanzas.length === 0 ? 'slate' : 'amber'}
               icon={<Clock size={16} />}
             />
@@ -249,7 +158,7 @@ export default function AsistenciaEmpleadoTab({ empleadoId }: { empleadoId: stri
             <div className="flex flex-col items-center gap-3 py-10 text-slate-300">
               <CalendarDays size={40} strokeWidth={1} />
               <p className="text-sm text-slate-400 text-center">
-                Sin asignaciones registradas en este período
+                Sin turnos registrados en este período
               </p>
             </div>
           )}
@@ -262,7 +171,7 @@ export default function AsistenciaEmpleadoTab({ empleadoId }: { empleadoId: stri
               </p>
               <div className="bg-white rounded-xl border border-stone-100 overflow-hidden divide-y divide-stone-100">
                 {dias
-                  .filter(d => d.tieneAsignacion || d.fichadas.length > 0)
+                  .filter(d => d.tieneTurno || d.fichadas.length > 0)
                   .reverse()  // más reciente primero
                   .map(d => <DiaRow key={d.fecha} dia={d} hoy={hoy} />)
                 }
@@ -270,15 +179,15 @@ export default function AsistenciaEmpleadoTab({ empleadoId }: { empleadoId: stri
             </div>
           )}
 
-          {/* Días con fichadas sin asignación */}
-          {dias.some(d => !d.tieneAsignacion && d.fichadas.length > 0) && (
+          {/* Días con fichadas sin turno */}
+          {dias.some(d => !d.tieneTurno && d.fichadas.length > 0) && (
             <div>
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
-                Fichadas sin asignación
+                Fichadas sin turno
               </p>
               <div className="bg-white rounded-xl border border-stone-100 overflow-hidden divide-y divide-stone-100">
                 {dias
-                  .filter(d => !d.tieneAsignacion && d.fichadas.length > 0)
+                  .filter(d => !d.tieneTurno && d.fichadas.length > 0)
                   .reverse()
                   .map(d => <DiaRow key={d.fecha} dia={d} hoy={hoy} />)
                 }
@@ -328,7 +237,7 @@ function DiaRow({ dia, hoy }: { dia: DiaInfo; hoy: string }) {
 
   // Icono y color principal del estado del día
   const { icon: StateIcon, color: stateColor, bg: stateBg } = (() => {
-    if (!dia.tieneAsignacion) return { icon: null, color: 'text-slate-400', bg: 'bg-stone-100' }
+    if (!dia.esDiaLaboral) return { icon: null, color: 'text-slate-400', bg: 'bg-stone-100' }
     if (dia.ausente)     return { icon: XCircle,       color: 'text-red-500',     bg: 'bg-red-50'     }
     if (dia.geoAlerta)   return { icon: MapPin,         color: 'text-amber-500',   bg: 'bg-amber-50'   }
     if (dia.tarde)       return { icon: AlertTriangle,  color: 'text-amber-500',   bg: 'bg-amber-50'   }
@@ -402,14 +311,10 @@ function DiaRow({ dia, hoy }: { dia: DiaInfo; hoy: string }) {
           )}
         </div>
 
-        {/* Turno badge */}
-        {dia.tieneAsignacion && (
-          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border shrink-0 ${
-            dia.turno === 'full_time'
-              ? 'bg-teal-50 text-teal-700 border-teal-100'
-              : 'bg-amber-50 text-amber-700 border-amber-100'
-          }`}>
-            {dia.turno === 'full_time' ? 'FT' : 'PT'}
+        {/* Horario esperado del día */}
+        {dia.horario && (
+          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full border shrink-0 bg-teal-50 text-teal-700 border-teal-100">
+            {dia.horario.entrada}-{dia.horario.salida}
           </span>
         )}
       </div>

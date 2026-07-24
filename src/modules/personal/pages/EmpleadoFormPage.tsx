@@ -1,17 +1,10 @@
-import { useState, useCallback } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, Loader2, MapPin } from 'lucide-react'
-import { useEmpleado, useCreateEmpleado, useUpdateEmpleado } from '../hooks/useEmpleados'
+import { useCallback, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import AddressAutocomplete, { type AddressResult } from '../../../components/ui/AddressAutocomplete'
-
-const puestos = [
-  'Operario/a de limpieza',
-  'Supervisor/a',
-  'Encargado/a de depósito',
-  'Administrativo/a',
-  'Gerencia',
-  'Otro',
-]
+import { useCreateEmpleado, useEmpleado, useUpdateEmpleado } from '../hooks/useEmpleados'
+import { PUESTOS_PERSONAL } from '../constants'
+import FormSection from '../../../components/ui/FormSection'
 
 export default function EmpleadoFormPage() {
   const { id } = useParams<{ id: string }>()
@@ -59,17 +52,25 @@ export default function EmpleadoFormPage() {
   }
 
   return (
-    <div>
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to={isEdit ? `/personal/${id}` : '/personal'} className="text-teal-600 p-1 -ml-1">
+    <div className="min-h-full bg-canvas pb-6">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
+        <Link
+          to={isEdit ? `/personal/${id}` : '/personal'}
+          className="-ml-1 rounded-lg p-1 text-brand hover:bg-surface-hover"
+        >
           <ArrowLeft size={20} />
         </Link>
-        <span className="flex-1 font-semibold text-slate-800">
+        <div className="flex-1">
+          <p className="font-semibold text-fg">
           {isEdit ? 'Editar empleado' : 'Nuevo empleado'}
-        </span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-fg-muted">
+            Identificación, contacto y situación laboral
+          </p>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
+      <form onSubmit={handleSubmit} className="max-w-4xl space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {/* Identificación */}
         <Section title="Identificación">
@@ -155,6 +156,8 @@ export default function EmpleadoFormPage() {
             <AddressAutocomplete
               key={isEdit ? `edit-${empleado?.id}` : 'new'}
               defaultValue={empleado?.domicilio ?? ''}
+              name="domicilio"
+              onChange={setDomicilio}
               onSelect={handleAddress}
               placeholder="Buscá la dirección…"
             />
@@ -194,7 +197,7 @@ export default function EmpleadoFormPage() {
           <Field label="Puesto">
             <select name="puesto" defaultValue={empleado?.puesto ?? ''} className={inputClass}>
               <option value="">Seleccionar…</option>
-              {puestos.map(p => <option key={p} value={p}>{p}</option>)}
+              {PUESTOS_PERSONAL.map(p => <option key={p} value={p}>{p}</option>)}
             </select>
           </Field>
           <Field label="Categoría">
@@ -287,26 +290,34 @@ export default function EmpleadoFormPage() {
               type="file"
               name="foto"
               accept="image/*"
-              className="text-sm text-slate-600 w-full"
+              className="w-full text-sm text-fg-body file:mr-3 file:rounded-lg file:border-0 file:bg-accent-bg file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand"
             />
           </Field>
         </Section>
 
         {mutationError && (
-          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600">
+          <div className="rounded-xl border border-crit-bd bg-crit-bg px-4 py-3 text-sm text-crit-fg">
             <p className="font-medium mb-1">No se pudo guardar</p>
             <PbErrorDetail error={mutationError} />
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="w-full flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 font-semibold text-sm disabled:opacity-60 active:bg-slate-900 transition-colors"
-        >
-          {isPending && <Loader2 size={16} className="animate-spin" />}
-          {isPending ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear empleado'}
-        </button>
+        <div className="sticky bottom-3 flex gap-3 rounded-2xl border border-ui-border bg-surface/95 p-3 shadow-lg backdrop-blur">
+          <Link
+            to={isEdit ? `/personal/${id}` : '/personal'}
+            className="flex h-10 flex-1 items-center justify-center rounded-xl border border-ui-border bg-surface-2 text-sm font-medium text-fg-body hover:bg-surface-hover"
+          >
+            Cancelar
+          </Link>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="flex h-10 flex-[2] items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            {isPending && <Loader2 size={16} className="animate-spin" />}
+            {isPending ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear empleado'}
+          </button>
+        </div>
       </form>
     </div>
   )
@@ -332,23 +343,20 @@ function PbErrorDetail({ error }: { error: unknown }) {
 }
 
 const inputClass =
-  'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500'
+  'w-full rounded-xl border border-ui-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
-      <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
-        {title}
-      </p>
-      <div className="divide-y divide-stone-100">{children}</div>
-    </div>
+    <FormSection title={title} tone={title === 'Baja' ? 'danger' : 'default'}>
+      {children}
+    </FormSection>
   )
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="px-4 py-3">
-      <label className="block text-xs text-slate-500 mb-1.5">{label}</label>
+    <div className="px-4 py-3.5">
+      <label className="mb-1.5 block text-xs font-medium text-fg-muted">{label}</label>
       {children}
     </div>
   )

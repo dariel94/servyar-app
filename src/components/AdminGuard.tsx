@@ -3,16 +3,17 @@ import { useAuth } from '../hooks/useAuth'
 import { ShieldOff } from 'lucide-react'
 
 /**
- * Protege rutas que solo puede ver un usuario con rol "admin".
+ * Protege rutas que solo puede ver quien tenga permiso sobre el módulo "usuarios"
+ * (hoy solo el rol admin — ver PERMISOS.usuarios en src/lib/permissions.ts).
  * - Si no está autenticado → redirige a /login
- * - Si está autenticado pero no es admin → muestra pantalla de acceso denegado
+ * - Si está autenticado pero sin permiso → muestra pantalla de acceso denegado
  */
 export default function AdminGuard() {
-  const { isAuthenticated, rol } = useAuth()
+  const { isAuthenticated, can } = useAuth()
 
   if (!isAuthenticated) return <Navigate to="/login" replace />
 
-  if (rol !== 'admin') {
+  if (!can('usuarios', 'ver')) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-32 px-6 text-center">
         <div className="w-16 h-16 rounded-full bg-rose-50 flex items-center justify-center">

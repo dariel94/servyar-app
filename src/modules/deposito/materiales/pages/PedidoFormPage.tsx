@@ -1,28 +1,41 @@
-import { ArrowLeft, Loader2, Plus, X, Zap } from 'lucide-react'
+import { ArrowLeft, Camera, Loader2, Plus, X, Zap } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useServicios } from '../../../servicios/hooks/useServicios'
-import { useCreatePedido, useMateriales } from '../hooks/useMateriales'
+import { useCreatePedido, useMaterialesByServicio } from '../hooks/useMateriales'
 import type { PedidoItem } from '../types'
 
 export default function PedidoFormPage() {
   const navigate  = useNavigate()
   const location  = useLocation()
+  const [params] = useSearchParams()
+  const servicioInicial = params.get('servicio') ?? ''
   const { user, rol } = useAuth()
-  const { data: materiales = [] } = useMateriales()
+  const [servicio, setServicio] = useState(servicioInicial)
+  const { data: materiales = [] } = useMaterialesByServicio(servicio)
   const { data: servicios  = [] } = useServicios()
   const create = useCreatePedido()
 
   const isOperarioRoute = location.pathname.startsWith('/pedidos')
-  const backTo    = isOperarioRoute ? '/pedidos' : '/deposito/pedidos'
+  const query = servicio ? `?servicio=${servicio}` : ''
+  const backTo    = isOperarioRoute ? '/pedidos' : `/deposito/pedidos${query}`
   const successTo = (p: { id: string }) =>
-    isOperarioRoute ? '/pedidos' : `/deposito/pedidos/${p.id}`
+    isOperarioRoute ? '/pedidos' : `/deposito/pedidos/${p.id}${query}`
 
   const formRef = useRef<HTMLFormElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const [items,    setItems]    = useState<PedidoItem[]>([])
-  const [servicio, setServicio] = useState('')
+  const [foto,     setFoto]     = useState<File | null>(null)
+  const [preview,  setPreview]  = useState<string | null>(null)
+
+  function handleFoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    setFoto(f)
+    setPreview(URL.createObjectURL(f))
+  }
 
   const serviciosActivos = servicios
     .filter(s => s.estado === 'activo')
@@ -77,21 +90,24 @@ export default function PedidoFormPage() {
     const servSeleccionado = servicios.find(s => s.id === servicio)
 
     create.mutate({
-      estado:             enviar ? 'pendiente' : 'borrador',
-      items:              items.filter(it => it.material_id),
-      observaciones:      (fd.get('observaciones') as string) || '',
-      solicitante_nombre: nombre,
-      solicitante_id:     (user as Record<string, unknown>)?.['id'] as string ?? '',
-      fecha_pedido:       new Date().toISOString().slice(0, 10),
-      servicio:           servicio || undefined,
-      servicio_nombre:    servSeleccionado?.nombre ?? '',
+      data: {
+        estado:             enviar ? 'pendiente' : 'borrador',
+        items:              items.filter(it => it.material_id),
+        observaciones:      (fd.get('observaciones') as string) || '',
+        solicitante_nombre: nombre,
+        solicitante_id:     (user as Record<string, unknown>)?.['id'] as string ?? '',
+        fecha_pedido:       new Date().toISOString().slice(0, 10),
+        servicio:           servicio || undefined,
+        servicio_nombre:    servSeleccionado?.nombre ?? '',
+      },
+      foto,
     }, { onSuccess: p => navigate(successTo(p)) })
   }
 
   const itemsValidos = items.filter(it => it.material_id).length
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to={backTo} className="text-teal-600 p-1 -ml-1">
@@ -100,10 +116,10 @@ export default function PedidoFormPage() {
         <span className="flex-1 font-semibold text-slate-800">Nuevo pedido</span>
       </div>
 
-      <form ref={formRef} onSubmit={e => { e.preventDefault(); submit(false) }} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
+      <form ref={formRef} onSubmit={e => { e.preventDefault(); submit(false) }} className="mx-auto max-w-3xl space-y-4 px-4 py-4 lg:px-6 lg:py-6">
 
         {/* ── Servicio ── */}
-        <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
           <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
             Servicio <span className="normal-case font-normal text-slate-400">(opcional)</span>
           </p>
@@ -126,7 +142,7 @@ export default function PedidoFormPage() {
         </div>
 
         {/* ── Materiales ── */}
-        <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
           <div className="flex items-center justify-between px-4 py-2.5 bg-stone-50 border-b border-stone-100">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
               Materiales solicitados
@@ -219,7 +235,7 @@ export default function PedidoFormPage() {
         </div>
 
         {/* ── Observaciones ── */}
-        <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
           <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
             Observaciones
           </p>
@@ -230,6 +246,37 @@ export default function PedidoFormPage() {
               placeholder="Motivo del pedido, urgencia…"
               className={`${IC} resize-none`}
             />
+          </div>
+        </div>
+
+        {/* ── Foto (obligatoria) ── */}
+        <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
+          <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
+            Foto <span className="normal-case font-normal text-red-400">*</span>
+          </p>
+          <div className="px-4 py-3">
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFoto} />
+            {preview ? (
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-stone-100">
+                <img src={preview} alt="foto del pedido" className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => { setFoto(null); setPreview(null) }}
+                  className="absolute top-2 right-2 bg-black/50 rounded-full p-1"
+                >
+                  <X size={14} className="text-white" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="w-full border-2 border-dashed border-stone-200 rounded-xl py-6 flex flex-col items-center gap-2 text-slate-400 active:bg-stone-50"
+              >
+                <Camera size={22} />
+                <span className="text-sm">Tomar foto</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -244,7 +291,7 @@ export default function PedidoFormPage() {
           {rol !== 'operario' && (
             <button
               type="submit"
-              disabled={create.isPending}
+              disabled={create.isPending || !foto}
               className="flex-1 border border-stone-200 bg-white text-slate-600 rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-60 active:bg-stone-50 transition-colors"
             >
               Guardar borrador
@@ -252,7 +299,7 @@ export default function PedidoFormPage() {
           )}
           <button
             type="button"
-            disabled={create.isPending || itemsValidos === 0}
+            disabled={create.isPending || itemsValidos === 0 || !foto}
             onClick={() => submit(true)}
             className="flex-1 flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-60 active:bg-teal-700 transition-colors"
           >
@@ -266,4 +313,4 @@ export default function PedidoFormPage() {
   )
 }
 
-const IC = 'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white'
+const IC = 'w-full rounded-xl border border-ui-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand'

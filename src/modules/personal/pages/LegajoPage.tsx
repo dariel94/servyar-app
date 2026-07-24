@@ -6,25 +6,26 @@ import { useDocumentos } from '../hooks/useLegajo'
 import { getFotoUrl } from '../api'
 import DocumentosList from '../components/DocumentosList'
 import LicenciasTab           from '../../licencias/components/LicenciasTab'
-import UniformesTab           from '../../deposito/uniformes/components/UniformesTab'
+import UniformesTab           from '../../uniformes/components/UniformesTab'
 import AsistenciaEmpleadoTab  from '../../asistencia/components/AsistenciaEmpleadoTab'
 import LiquidacionTab         from '../../liquidaciones/components/LiquidacionTab'
 import NovedadesTab           from '../../novedades/components/NovedadesTab'
 import HHEETab                from '../../hhee/components/HHEETab'
 import EvaluacionesTab        from '../../evaluaciones/components/EvaluacionesTab'
-import CapacitacionesLegajoTab from '../../supervision/components/CapacitacionesLegajoTab'
+import CapacitacionesLegajoTab from '../../capacitaciones/components/CapacitacionesLegajoTab'
 import { formatDate } from '../../../utils/format'
 import { useUsuarios } from '../../usuarios/hooks/useUsuarios'
 import { useAuth } from '../../../hooks/useAuth'
 import { ROL_LABELS, type Usuario } from '../../usuarios/types'
 import type { Empleado } from '../types'
+import StatusPill, { type StatusVariant } from '../../../components/ui/StatusPill'
 
 type Tab = 'info' | 'notas' | 'documentos' | 'licencias' | 'liquidacion' | 'uniformes' | 'asistencia' | 'novedades' | 'hhee' | 'desempeno' | 'capacitaciones'
 
-const estadoStyle: Record<string, string> = {
-  activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  inactivo:   'bg-stone-100 text-slate-500 border border-stone-200',
-  suspendido: 'bg-amber-50 text-amber-700 border border-amber-200',
+const estadoVariant: Record<string, StatusVariant> = {
+  activo: 'ok',
+  inactivo: 'off',
+  suspendido: 'warn',
 }
 
 const estadoCivilLabel: Record<string, string> = {
@@ -64,40 +65,40 @@ export default function LegajoPage() {
   const initials = `${empleado.nombre[0] ?? ''}${empleado.apellido[0] ?? ''}`.toUpperCase()
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas pb-6">
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/personal" className="text-teal-600 p-1 -ml-1">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
+        <Link to="/personal" className="-ml-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
           <ArrowLeft size={20} />
         </Link>
-        <span className="flex-1 font-semibold text-slate-800 truncate">
+        <span className="flex-1 truncate font-semibold text-fg">
           {empleado.apellido}, {empleado.nombre}
         </span>
-        <Link to={`/personal/${id}/editar`} className="text-teal-600 p-1 -mr-1">
+        <Link to={`/personal/${id}/editar`} className="-mr-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
           <Pencil size={18} />
         </Link>
       </div>
 
       {/* Header del perfil */}
-      <div className="bg-white px-4 lg:px-8 py-5 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 border-b border-stone-100">
+      <div className="mx-4 mt-4 flex flex-col gap-4 rounded-2xl border border-ui-border bg-surface p-5 shadow-sm lg:mx-8 lg:flex-row lg:items-start lg:justify-between">
         {/* Identidad */}
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-teal-50 text-teal-600 font-bold text-xl flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-teal-100">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-bg text-xl font-bold text-brand ring-1 ring-accent-bd">
             {fotoUrl
               ? <img src={fotoUrl} alt={`${empleado.nombre} ${empleado.apellido}`} className="w-full h-full object-cover" />
               : initials}
           </div>
           <div>
-            <h1 className="text-lg font-bold text-slate-800 leading-tight">
+            <h1 className="text-lg font-bold leading-tight text-fg">
               {empleado.nombre} {empleado.apellido}
             </h1>
-            <p className="text-sm text-slate-500 mt-0.5">{empleado.puesto || '—'}</p>
+            <p className="mt-0.5 text-sm text-fg-body">{empleado.puesto || '—'}</p>
             <div className="flex items-center gap-2 mt-1.5">
-              <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${estadoStyle[empleado.estado] ?? estadoStyle.inactivo}`}>
+              <StatusPill variant={estadoVariant[empleado.estado] ?? 'off'}>
                 {empleado.estado}
-              </span>
+              </StatusPill>
               {empleado.legajo_num && (
-                <span className="text-xs text-slate-400 font-medium">Legajo #{empleado.legajo_num}</span>
+                <span className="text-xs font-medium text-fg-muted">Legajo #{empleado.legajo_num}</span>
               )}
             </div>
           </div>
@@ -127,8 +128,8 @@ export default function LegajoPage() {
       </div>
 
       {/* Tabs */}
-      <div className="relative">
-      <div className="flex bg-white border-b border-stone-200 overflow-x-auto scrollbar-hide">
+      <div className="relative mx-4 mt-4 lg:mx-8">
+      <div className="flex overflow-x-auto rounded-xl border border-ui-border bg-surface p-1 scrollbar-hide">
         {([
           ['asistencia',      'Asistencia'],
           ['capacitaciones',  'Capacitaciones'],
@@ -145,19 +146,19 @@ export default function LegajoPage() {
           <button
             key={t}
             onClick={() => { setTab(t); setEditingNotas(false) }}
-            className={`flex-none px-4 py-3 text-xs font-medium whitespace-nowrap transition-colors ${
-              tab === t ? 'text-teal-600 border-b-2 border-teal-600' : 'text-slate-500'
+            className={`flex-none whitespace-nowrap rounded-lg px-4 py-2.5 text-xs font-medium transition-colors ${
+              tab === t ? 'bg-accent-bg text-brand' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
             }`}
           >
             {label}
           </button>
         ))}
       </div>
-      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-full w-10 bg-gradient-to-l from-white to-transparent" />
+      <div aria-hidden="true" className="pointer-events-none absolute right-px top-px h-[calc(100%-2px)] w-10 rounded-r-xl bg-gradient-to-l from-surface to-transparent" />
       </div>
 
       {/* Contenido */}
-      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-5xl">
+      <div className="space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {/* ── Información ── */}
         {tab === 'info' && (
@@ -316,13 +317,13 @@ export default function LegajoPage() {
 
 function InfoSection({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
-    <div>
-      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 px-0.5">{title}</p>
-      <dl className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
+    <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
+      <p className="border-b border-ui-divider bg-surface-2 px-4 py-3 text-[12px] font-semibold text-fg">{title}</p>
+      <dl className="divide-y divide-ui-divider">
         {rows.map(([label, value]) => (
-          <div key={label} className="px-3 py-2.5">
-            <dt className="text-xs text-slate-400 mb-0.5">{label}</dt>
-            <dd className="text-sm text-slate-800 font-medium leading-snug break-words">{value || '—'}</dd>
+          <div key={label} className="px-4 py-3">
+            <dt className="mb-0.5 text-xs text-fg-muted">{label}</dt>
+            <dd className="break-words text-sm font-medium leading-snug text-fg">{value || '—'}</dd>
           </div>
         ))}
       </dl>
@@ -332,9 +333,9 @@ function InfoSection({ title, rows }: { title: string; rows: [string, string][] 
 
 function LegajoField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-100 px-4 py-3">
-      <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">{label}</p>
-      <p className="text-sm text-slate-800 whitespace-pre-wrap">{value || '—'}</p>
+    <div className="rounded-2xl border border-ui-border bg-surface px-4 py-3.5 shadow-xs">
+      <p className="mb-1 text-xs font-medium text-fg-muted">{label}</p>
+      <p className="whitespace-pre-wrap text-sm text-fg-body">{value || '—'}</p>
     </div>
   )
 }
@@ -343,13 +344,13 @@ function LegajoTextarea({ name, label, defaultValue }: {
   name: string; label: string; defaultValue?: string
 }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-200 px-4 py-3">
-      <label className="block text-xs text-slate-400 uppercase tracking-wide mb-2">{label}</label>
+    <div className="rounded-2xl border border-ui-border bg-surface px-4 py-3.5 shadow-xs">
+      <label className="mb-2 block text-xs font-medium text-fg-muted">{label}</label>
       <textarea
         name={name}
         defaultValue={defaultValue ?? ''}
         rows={4}
-        className="w-full text-sm text-slate-800 resize-none outline-none placeholder:text-slate-300"
+        className="w-full resize-none bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
         placeholder={`Ingresá ${label.toLowerCase()}…`}
       />
     </div>

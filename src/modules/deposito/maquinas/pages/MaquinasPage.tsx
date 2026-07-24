@@ -1,181 +1,124 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, Plus, Wrench, Search } from 'lucide-react'
-import { useMaquinas } from '../hooks/useMaquinas'
-import type { EstadoMaquina } from '../types'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, Plus, Wrench } from 'lucide-react'
+import PageHeader from '../../../../components/ui/PageHeader'
+import MetricCard from '../../../../components/ui/MetricCard'
+import ContentPanel from '../../../../components/ui/ContentPanel'
+import Toolbar from '../../../../components/ui/Toolbar'
+import DataTable, { type ColDef } from '../../../../components/ui/DataTable'
+import EmptyState from '../../../../components/ui/EmptyState'
+import StatusPill, { type StatusVariant } from '../../../../components/ui/StatusPill'
+import { useMaquinas, useUltimosTraslados } from '../hooks/useMaquinas'
+import type { EstadoMaquina, Maquina } from '../types'
 import { formatDateShort } from '../../../../utils/format'
 
-const estadoConfig: Record<EstadoMaquina, { label: string; style: string }> = {
-  operativa:     { label: 'Operativa',    style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  en_reparacion: { label: 'En reparación',style: 'bg-amber-50 text-amber-700 border-amber-200' },
-  baja:          { label: 'Baja',         style: 'bg-slate-100 text-slate-500 border-slate-200' },
+const ESTADO_LABEL: Record<EstadoMaquina, string> = {
+  operativa: 'Operativa', en_reparacion: 'En reparación', baja: 'Baja',
 }
-
+const ESTADO_VARIANT: Record<EstadoMaquina, StatusVariant> = {
+  operativa: 'ok', en_reparacion: 'warn', baja: 'off',
+}
 type Filtro = 'todas' | EstadoMaquina
 
 export default function MaquinasPage() {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const servicioId = params.get('servicio') ?? ''
+  const query = servicioId ? `?servicio=${servicioId}` : ''
   const [search, setSearch] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const { data: maquinas = [], isLoading } = useMaquinas()
+  const { data: traslados = [] } = useUltimosTraslados()
 
-  const filtered = maquinas.filter(m => {
-    const matchFiltro = filtro === 'todas' || m.estado === filtro
-    const matchSearch = !search ||
-      m.nombre.toLowerCase().includes(search.toLowerCase()) ||
-      m.tipo.toLowerCase().includes(search.toLowerCase()) ||
-      m.numero_serie.toLowerCase().includes(search.toLowerCase())
-    return matchFiltro && matchSearch
-  })
+  const servicioPorMaquina = useMemo(() => {
+    const mapa = new Map<string, { id: string; nombre: string }>()
+    for (const traslado of traslados) {
+      if (!mapa.has(traslado.maquina) && traslado.servicio) {
+        mapa.set(traslado.maquina, { id: traslado.servicio, nombre: traslado.expand?.servicio?.nombre ?? '' })
+      }
+    }
+    return mapa
+  }, [traslados])
 
-  const counts: Record<Filtro, number> = {
-    todas:         maquinas.length,
-    operativa:     maquinas.filter(m => m.estado === 'operativa').length,
-    en_reparacion: maquinas.filter(m => m.estado === 'en_reparacion').length,
-    baja:          maquinas.filter(m => m.estado === 'baja').length,
-  }
+  const delServicio = maquinas.filter(maquina =>
+    !servicioId || maquina.servicio_actual === servicioId || servicioPorMaquina.get(maquina.id)?.id === servicioId,
+  )
+  const count = (estado: EstadoMaquina) => delServicio.filter(maquina => maquina.estado === estado).length
+  const filtered = delServicio.filter(maquina =>
+    (filtro === 'todas' || maquina.estado === filtro)
+    && (!search || `${maquina.nombre} ${maquina.tipo} ${maquina.numero_serie}`.toLowerCase().includes(search.toLowerCase())),
+  )
+
+  const cols: ColDef<Maquina>[] = [
+    {
+      key: 'nombre', header: 'Máquina', sortable: true,
+      render: maquina => (
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-brand ring-1 ring-accent-bd"><Wrench size={14} /></span>
+          <span className="font-medium text-fg">{maquina.nombre}</span>
+        </div>
+      ),
+    },
+    { key: 'tipo', header: 'Tipo', width: 170, sortable: true, render: maquina => maquina.tipo || '—' },
+    { key: 'numero_serie', header: 'N.º de serie', width: 160, render: maquina => <span className="whitespace-nowrap font-tabular text-fg-muted">{maquina.numero_serie || '—'}</span> },
+    {
+      key: 'fecha_ultimo_mantenimiento', header: 'Último mantenimiento', width: 170,
+      render: maquina => maquina.fecha_ultimo_mantenimiento ? formatDateShort(maquina.fecha_ultimo_mantenimiento) : '—',
+    },
+    {
+      key: 'estado', header: 'Estado', width: 140,
+      render: maquina => <StatusPill variant={ESTADO_VARIANT[maquina.estado] ?? 'off'}>{ESTADO_LABEL[maquina.estado] ?? maquina.estado}</StatusPill>,
+    },
+  ]
 
   return (
-    <div>
-      {/* Header */}
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/deposito" className="text-teal-600 p-1 -ml-1">
-          <ArrowLeft size={20} />
-        </Link>
-        <span className="flex-1 font-semibold text-slate-800">Máquinas</span>
-        <Link to="/deposito/maquinas/nueva" className="text-teal-600 p-1 -mr-1">
-          <Plus size={22} />
-        </Link>
-      </div>
-
-      {/* Búsqueda */}
-      <div className="px-4 lg:px-8 py-3 bg-white border-b border-stone-100">
-        <div className="relative max-w-xl">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          <input
-            type="search"
-            placeholder="Buscar por nombre, tipo o N° de serie…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 bg-white"
-          />
+    <div className="flex h-full flex-col bg-canvas">
+      <PageHeader Icon={Wrench} title="Máquinas" count={delServicio.length} subtitle="Equipos asignados y transferibles entre servicios"
+        actions={
+          <div className="flex items-center gap-2">
+            <Link to="/deposito" className="rounded-lg p-2 text-fg-muted hover:bg-surface-hover" aria-label="Volver"><ArrowLeft size={16} /></Link>
+            {servicioId && <Link to={`/deposito/maquinas/nueva${query}`} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-[13px] font-medium text-white"><Plus size={14} /> Nueva</Link>}
+          </div>
+        }
+      />
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 lg:min-h-0 lg:overflow-hidden lg:px-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MetricCard Icon={Wrench} label="Total" value={delServicio.length} />
+          <MetricCard Icon={CheckCircle2} label="Operativas" value={count('operativa')} tone="ok" />
+          <MetricCard Icon={AlertTriangle} label="En reparación" value={count('en_reparacion')} tone="warn" />
+          <MetricCard Icon={Ban} label="Baja" value={count('baja')} tone="off" />
         </div>
+        {!servicioId ? <EmptyState Icon={Wrench} title="Seleccioná un servicio desde Depósito" /> : (
+          <ContentPanel className="flex min-h-0 flex-1 flex-col">
+            <Toolbar search={search} onSearch={setSearch} searchPlaceholder="Buscar nombre, tipo o número de serie…"
+              segments={[
+                { value: 'todas', label: `Todas (${delServicio.length})` },
+                { value: 'operativa', label: `Operativas (${count('operativa')})` },
+                { value: 'en_reparacion', label: `En reparación (${count('en_reparacion')})` },
+                { value: 'baja', label: `Baja (${count('baja')})` },
+              ]}
+              activeSegment={filtro} onSegment={value => setFiltro(value as Filtro)}
+            />
+            <div className="space-y-3 p-3 lg:hidden">
+              {!isLoading && filtered.length === 0 && <EmptyState Icon={Wrench} title="No hay máquinas para los filtros seleccionados" />}
+              {filtered.map(maquina => (
+                <Link key={maquina.id} to={`/deposito/maquinas/${maquina.id}${query}`} className="flex items-center gap-3 rounded-xl border border-ui-border bg-surface p-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-bg text-brand"><Wrench size={17} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-fg">{maquina.nombre}</span>
+                    <span className="block truncate text-[11px] text-fg-muted">{maquina.tipo || 'Sin tipo'}{maquina.numero_serie ? ` · ${maquina.numero_serie}` : ''}</span>
+                  </span>
+                  <StatusPill variant={ESTADO_VARIANT[maquina.estado] ?? 'off'}>{ESTADO_LABEL[maquina.estado] ?? maquina.estado}</StatusPill>
+                </Link>
+              ))}
+            </div>
+            <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+              <DataTable cols={cols} rows={filtered} loading={isLoading} onRowClick={maquina => navigate(`/deposito/maquinas/${maquina.id}${query}`)}
+                emptyMessage="No hay máquinas para los filtros seleccionados" className="flex-1" />
+            </div>
+          </ContentPanel>
+        )}
       </div>
-
-      {/* Filtros */}
-      <div className="flex gap-2 px-4 lg:px-8 py-3 bg-stone-50 border-b border-stone-100 overflow-x-auto">
-        {(['todas', 'operativa', 'en_reparacion', 'baja'] as Filtro[]).map(f => {
-          const labels: Record<Filtro, string> = { todas: 'Todas', operativa: 'Operativas', en_reparacion: 'En reparación', baja: 'Baja' }
-          return (
-            <button key={f} onClick={() => setFiltro(f)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition-all ${
-                filtro === f ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-stone-200'
-              }`}>
-              {labels[f]}
-              <span className={`text-xs rounded-full px-1.5 py-0.5 font-semibold leading-none ${
-                filtro === f ? 'bg-white/15 text-white' : 'bg-stone-100 text-slate-400'
-              }`}>{counts[f]}</span>
-            </button>
-          )
-        })}
-      </div>
-
-      {isLoading && <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>}
-
-      {!isLoading && filtered.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-20 text-slate-300">
-          <Wrench size={44} strokeWidth={1} />
-          <p className="text-sm text-slate-400">Sin máquinas registradas</p>
-          <Link to="/deposito/maquinas/nueva" className="text-teal-600 text-sm font-medium">
-            Agregar la primera
-          </Link>
-        </div>
-      )}
-
-      {/* Mobile cards */}
-      <div className="lg:hidden divide-y divide-stone-100">
-        {filtered.map(m => {
-          const est = estadoConfig[m.estado] ?? estadoConfig.operativa
-          return (
-            <Link key={m.id} to={`/deposito/maquinas/${m.id}`}
-              className="flex items-center gap-3.5 bg-white px-4 py-4 active:bg-stone-50 transition-colors">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                m.estado === 'operativa' ? 'bg-emerald-50' :
-                m.estado === 'en_reparacion' ? 'bg-amber-50' : 'bg-slate-100'
-              }`}>
-                <Wrench size={18} className={
-                  m.estado === 'operativa' ? 'text-emerald-600' :
-                  m.estado === 'en_reparacion' ? 'text-amber-600' : 'text-slate-400'
-                } />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-slate-800 text-sm truncate">{m.nombre}</p>
-                <p className="text-xs text-slate-400 mt-0.5">{m.tipo}{m.numero_serie ? ` · #${m.numero_serie}` : ''}</p>
-                {m.fecha_ultimo_mantenimiento && (
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Último mant.: {formatDateShort(m.fecha_ultimo_mantenimiento)}
-                  </p>
-                )}
-              </div>
-              <span className={`text-xs px-2 py-0.5 rounded-full border font-medium shrink-0 ${est.style}`}>
-                {est.label}
-              </span>
-            </Link>
-          )
-        })}
-      </div>
-
-      {/* Desktop table */}
-      {filtered.length > 0 && (
-        <div className="hidden lg:block">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-stone-100 bg-stone-50">
-                <th className="text-left text-xs font-medium text-slate-500 px-8 py-3">Máquina</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Tipo</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">N° de serie</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Último mantenimiento</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3 pr-8">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {filtered.map(m => {
-                const est = estadoConfig[m.estado] ?? estadoConfig.operativa
-                return (
-                  <tr key={m.id} className="bg-white hover:bg-stone-50 transition-colors cursor-pointer"
-                    onClick={() => window.location.href = `/deposito/maquinas/${m.id}`}>
-                    <td className="px-8 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                          m.estado === 'operativa' ? 'bg-emerald-50' :
-                          m.estado === 'en_reparacion' ? 'bg-amber-50' : 'bg-slate-100'
-                        }`}>
-                          <Wrench size={14} className={
-                            m.estado === 'operativa' ? 'text-emerald-600' :
-                            m.estado === 'en_reparacion' ? 'text-amber-600' : 'text-slate-400'
-                          } />
-                        </div>
-                        <p className="text-sm font-semibold text-slate-800">{m.nombre}</p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-sm text-slate-600">{m.tipo || <span className="text-slate-300">—</span>}</td>
-                    <td className="px-4 py-3.5 text-xs text-slate-500 font-mono">
-                      {m.numero_serie || <span className="text-slate-300">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-500">
-                      {m.fecha_ultimo_mantenimiento ? formatDateShort(m.fecha_ultimo_mantenimiento) : <span className="text-slate-300">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 pr-8">
-                      <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${est.style}`}>
-                        {est.label}
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
     </div>
   )
 }

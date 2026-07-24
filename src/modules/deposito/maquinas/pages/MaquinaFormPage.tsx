@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Camera, Loader2, Wrench, X } from 'lucide-react'
+import PageHeader from '../../../../components/ui/PageHeader'
 import { useMaquina, useCreateMaquina, useUpdateMaquina, useDeleteMaquina } from '../hooks/useMaquinas'
+import { getFotoUrl } from '../api'
 import { useServicios } from '../../../servicios/hooks/useServicios'
 import type { EstadoMaquina } from '../types'
 
@@ -11,6 +13,9 @@ export default function MaquinaFormPage() {
   const { id }   = useParams<{ id: string }>()
   const isEdit   = !!id
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const servicioInicial = params.get('servicio') ?? ''
+  const query = servicioInicial ? `?servicio=${servicioInicial}` : ''
 
   const { data: maquina, isLoading } = useMaquina(id ?? '')
   const { data: servicios = [] }     = useServicios()
@@ -19,13 +24,25 @@ export default function MaquinaFormPage() {
   const remove = useDeleteMaquina()
 
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [foto,    setFoto]    = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const isPending = create.isPending || update.isPending
   const error     = create.error || update.error
+
+  const fotoActual = maquina ? getFotoUrl(maquina) : null
+
+  function handleFoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    setFoto(f)
+    setPreview(URL.createObjectURL(f))
+  }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd  = new FormData(e.currentTarget)
-    const sId = fd.get('ultimo_servicio') as string
+    const sId = (fd.get('ultimo_servicio') as string) || servicioInicial
     const body = {
       nombre:                    fd.get('nombre') as string,
       tipo:                      fd.get('tipo') as string,
@@ -33,31 +50,26 @@ export default function MaquinaFormPage() {
       estado:                    fd.get('estado') as EstadoMaquina,
       ultimo_servicio:           sId || undefined,
       ultimo_servicio_nombre:    servicios.find(s => s.id === sId)?.nombre ?? '',
+      servicio_actual:           sId || undefined,
       fecha_ultimo_mantenimiento: (fd.get('fecha_ultimo_mantenimiento') as string) || undefined,
       observaciones:             fd.get('observaciones') as string,
     }
 
     if (isEdit) {
-      update.mutate({ id: id!, data: body }, { onSuccess: () => navigate('/deposito/maquinas') })
+      update.mutate({ id: id!, data: body, foto }, { onSuccess: () => navigate(`/deposito/maquinas${query}`) })
     } else {
-      create.mutate(body, { onSuccess: () => navigate('/deposito/maquinas') })
+      create.mutate({ data: body, foto }, { onSuccess: () => navigate(`/deposito/maquinas${query}`) })
     }
   }
 
   if (isEdit && isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
 
   return (
-    <div>
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/deposito/maquinas" className="text-teal-600 p-1 -ml-1">
-          <ArrowLeft size={20} />
-        </Link>
-        <span className="flex-1 font-semibold text-slate-800">
-          {isEdit ? 'Editar máquina' : 'Nueva máquina'}
-        </span>
-      </div>
+    <div className="min-h-full bg-canvas">
+      <PageHeader Icon={Wrench} title={isEdit ? 'Editar máquina' : 'Nueva máquina'} subtitle="Identificación, estado y servicio actual"
+        actions={<Link to={`/deposito/maquinas${query}`} className="rounded-lg p-2 text-fg-muted hover:bg-surface-hover"><ArrowLeft size={16} /></Link>} />
 
-      <form onSubmit={handleSubmit} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
+      <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-4 px-4 pb-6 lg:px-6">
         <Section title="Identificación">
           <Field label="Nombre *">
             <input name="nombre" required defaultValue={maquina?.nombre}
@@ -91,7 +103,7 @@ export default function MaquinaFormPage() {
 
         <Section title="Servicio asociado">
           <Field label="Último servicio">
-            <select name="ultimo_servicio" defaultValue={maquina?.ultimo_servicio ?? ''} className={IC}>
+            <select name="ultimo_servicio" defaultValue={maquina?.servicio_actual || maquina?.ultimo_servicio || servicioInicial} className={IC}>
               <option value="">Sin servicio asociado</option>
               {servicios.map(s => (
                 <option key={s.id} value={s.id}>{s.nombre} – {s.nombre_cliente}</option>
@@ -108,6 +120,40 @@ export default function MaquinaFormPage() {
           </Field>
         </Section>
 
+        <Section title="Foto">
+          <Field label="">
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFoto} />
+            {preview || fotoActual ? (
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-stone-100">
+                <img src={preview ?? fotoActual ?? ''} alt="foto de la máquina" className="w-full h-full object-cover" />
+                {preview && (
+                  <button
+                    type="button"
+                    onClick={() => { setFoto(null); setPreview(null) }}
+                    className="absolute top-2 right-2 bg-black/50 rounded-full p-1"
+                  >
+                    <X size={14} className="text-white" />
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="w-full border-2 border-dashed border-stone-200 rounded-xl py-6 flex flex-col items-center gap-2 text-slate-400 active:bg-stone-50"
+              >
+                <Camera size={22} />
+                <span className="text-sm">Agregar foto</span>
+              </button>
+            )}
+            {(preview || fotoActual) && !preview && (
+              <button type="button" onClick={() => fileRef.current?.click()} className="mt-2 text-xs text-teal-600 font-medium">
+                Cambiar foto
+              </button>
+            )}
+          </Field>
+        </Section>
+
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-600 font-medium">
             No se pudo guardar. Verificá los datos e intentá de nuevo.
@@ -115,7 +161,7 @@ export default function MaquinaFormPage() {
         )}
 
         <button type="submit" disabled={isPending}
-          className="w-full flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 font-semibold text-sm disabled:opacity-60 active:bg-teal-700 transition-colors">
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-white transition-opacity disabled:opacity-60">
           {isPending && <Loader2 size={16} className="animate-spin" />}
           {isPending ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Registrar máquina'}
         </button>
@@ -147,13 +193,13 @@ export default function MaquinaFormPage() {
   )
 }
 
-const IC = 'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white'
+const IC = 'w-full rounded-xl border border-ui-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
-      <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">{title}</p>
-      <div className="divide-y divide-stone-100">{children}</div>
+    <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
+      <p className="border-b border-ui-divider bg-surface-2 px-4 py-2.5 text-xs font-semibold text-fg-muted">{title}</p>
+      <div className="divide-y divide-ui-divider">{children}</div>
     </div>
   )
 }
@@ -161,7 +207,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="px-4 py-3">
-      {label && <label className="block text-xs font-medium text-slate-500 mb-1.5">{label}</label>}
+      {label && <label className="mb-1.5 block text-xs font-medium text-fg-muted">{label}</label>}
       {children}
     </div>
   )

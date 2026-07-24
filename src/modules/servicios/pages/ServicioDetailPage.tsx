@@ -6,9 +6,10 @@ import { useAuth } from '../../../hooks/useAuth'
 import type { EstadoServicio } from '../types'
 import { formatDate } from '../../../utils/format'
 import { formatDistancia } from '../../../utils/geo'
-import AsignacionesTab from '../../asignaciones/components/AsignacionesTab'
+import TurnosTab from '../../turnos/components/TurnosTab'
 import { useFichadasByServicioRango } from '../../asistencia/hooks/useAsistencia'
-import VisitasTab from '../components/VisitasTab'
+import TableroServicioTab from '../../asistencia/components/TableroServicioTab'
+import VisitasTab from '../../supervision/components/VisitasTab'
 import CostosTab from '../../costos/components/CostosTab'
 
 const estadoStyle: Record<string, string> = {
@@ -17,7 +18,7 @@ const estadoStyle: Record<string, string> = {
   finalizado: 'bg-slate-100 text-slate-500 border border-slate-200',
 }
 
-type Tab = 'info' | 'asignaciones' | 'fichadas' | 'visitas' | 'costos'
+type Tab = 'info' | 'turnos' | 'tablero' | 'fichadas' | 'visitas' | 'costos'
 
 const accionesPorEstado: Record<string, { key: EstadoServicio; label: string; style: string }[]> = {
   activo:     [
@@ -39,7 +40,9 @@ export default function ServicioDetailPage() {
   const [confirmAccion, setConfirmAccion] = useState<EstadoServicio | null>(null)
   const { data: servicio, isLoading } = useServicio(id!)
   const cambiarEstado = useUpdateServicio(id!)
-  const { rol } = useAuth()
+  const { can } = useAuth()
+  const puedeEditar = can('servicios', 'editar')
+  const puedeVerTurnos = can('turnos', 'ver')
 
   if (isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
   if (!servicio)  return <p className="text-center text-red-500 py-16 text-sm">Servicio no encontrado</p>
@@ -52,7 +55,7 @@ export default function ServicioDetailPage() {
           <ArrowLeft size={20} />
         </Link>
         <span className="flex-1 font-semibold text-slate-800 truncate">{servicio.nombre}</span>
-        {rol !== 'operario' && (
+        {puedeEditar && (
           <Link to={`/servicios/${id}/editar`} className="text-teal-600 p-1 -mr-1">
             <Pencil size={18} />
           </Link>
@@ -90,7 +93,7 @@ export default function ServicioDetailPage() {
           />
           <Metric
             icon={<CalendarDays size={14} />}
-            label="Turnos"
+            label="Turnos vendidos"
             value={`${servicio.turnos_vendidos ?? 0}`}
           />
         </div>
@@ -99,11 +102,11 @@ export default function ServicioDetailPage() {
       {/* Tabs */}
       <div className="flex bg-white border-b border-stone-200 overflow-x-auto scrollbar-hide">
         {([
-          ['asignaciones', 'Asignaciones'],
-          ['costos',       'Costos'],
-          ['fichadas',     'Fichadas'],
-          ['info',         'Información'],
-          ['visitas',      'Visitas'],
+          ...(puedeVerTurnos ? ([['turnos', 'Turnos'], ['tablero', 'Tablero']] as [Tab, string][]) : []),
+          ['costos',   'Costos'],
+          ['fichadas', 'Fichadas'],
+          ['info',     'Información'],
+          ['visitas',  'Visitas'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
@@ -118,9 +121,14 @@ export default function ServicioDetailPage() {
       </div>
 
       {/* Contenido */}
-      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
+      <div className="w-full max-w-none space-y-5 px-4 py-4 lg:px-8 lg:py-6">
         {tab === 'info' && (
           <>
+            <TabIntro
+              eyebrow="Servicio"
+              title="Información general"
+              description="Datos operativos, dotación, responsables y contacto del servicio."
+            />
             {/* General */}
             <div className="grid grid-cols-2 gap-3">
               <InfoCard label="Tipo" value={servicio.tipo === 'recurrente' ? 'Recurrente' : 'Una vez'} />
@@ -143,14 +151,27 @@ export default function ServicioDetailPage() {
               </div>
             </div>
 
-            {/* Supervisor */}
-            {servicio.supervisor_nombre && (
-              <div className="bg-white rounded-xl border border-stone-100 px-4 py-3 flex items-center gap-3">
-                <UserCog size={16} className="text-teal-600 shrink-0" />
-                <div>
-                  <p className="text-xs text-slate-400">Supervisor</p>
-                  <p className="text-sm font-semibold text-slate-800">{servicio.supervisor_nombre}</p>
-                </div>
+            {/* Supervisor / Encargado */}
+            {(servicio.supervisor_nombre || servicio.encargado_nombre) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {servicio.supervisor_nombre && (
+                  <div className="bg-white rounded-xl border border-stone-100 px-4 py-3 flex items-center gap-3">
+                    <UserCog size={16} className="text-teal-600 shrink-0" />
+                    <div>
+                      <p className="text-xs text-slate-400">Supervisor</p>
+                      <p className="text-sm font-semibold text-slate-800">{servicio.supervisor_nombre}</p>
+                    </div>
+                  </div>
+                )}
+                {servicio.encargado_nombre && (
+                  <div className="bg-white rounded-xl border border-stone-100 px-4 py-3 flex items-center gap-3">
+                    <UserCog size={16} className="text-teal-600 shrink-0" />
+                    <div>
+                      <p className="text-xs text-slate-400">Encargado</p>
+                      <p className="text-sm font-semibold text-slate-800">{servicio.encargado_nombre}</p>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -214,8 +235,8 @@ export default function ServicioDetailPage() {
               </div>
             )}
 
-            {/* Acciones de estado — solo admin/supervisor/gerencia */}
-            {rol !== 'operario' && (
+            {/* Acciones de estado — supervisor ve el servicio pero no puede modificarlo */}
+            {puedeEditar && (
               <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
                 <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
                   Acciones
@@ -266,8 +287,12 @@ export default function ServicioDetailPage() {
           </>
         )}
 
-        {tab === 'asignaciones' && (
-          <AsignacionesTab servicioId={id!} fechaInicio={servicio.fecha_inicio} />
+        {tab === 'turnos' && (
+          <TurnosTab servicioId={id!} fechaInicio={servicio.fecha_inicio} />
+        )}
+
+        {tab === 'tablero' && (
+          <TableroServicioTab servicioId={id!} />
         )}
 
         {tab === 'fichadas' && (
@@ -336,9 +361,14 @@ function FichadasServicioTab({
 
   return (
     <div className="space-y-4">
+      <TabIntro
+        eyebrow="Registro"
+        title="Fichadas del servicio"
+        description="Entradas y salidas registradas durante el período seleccionado."
+      />
 
       {/* Filtro de rango */}
-      <div className="bg-white rounded-xl border border-stone-100 px-4 py-3 flex items-center gap-3">
+      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
         <div className="flex-1 flex flex-col gap-0.5">
           <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Desde</label>
           <input
@@ -346,7 +376,7 @@ function FichadasServicioTab({
             value={fechaDesde}
             max={fechaHasta}
             onChange={e => setFechaDesde(e.target.value)}
-            className="text-sm text-slate-800 bg-transparent outline-none border-b border-stone-200 focus:border-teal-500 py-0.5"
+            className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500"
           />
         </div>
         <div className="w-px h-8 bg-stone-200 shrink-0" />
@@ -357,12 +387,12 @@ function FichadasServicioTab({
             value={fechaHasta}
             min={fechaDesde}
             onChange={e => setFechaHasta(e.target.value)}
-            className="text-sm text-slate-800 bg-transparent outline-none border-b border-stone-200 focus:border-teal-500 py-0.5"
+            className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500"
           />
         </div>
         <button
           onClick={() => refetch()}
-          className="p-2 rounded-lg text-teal-600 active:bg-stone-100 shrink-0"
+          className="flex min-h-10 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 px-4 text-teal-600 hover:bg-teal-50 active:bg-stone-100 sm:shrink-0"
           title="Actualizar"
         >
           <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
@@ -378,8 +408,8 @@ function FichadasServicioTab({
 
       {/* Sin fichadas */}
       {!isLoading && fichadas.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <Clock size={28} className="text-slate-200" />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-200 bg-white py-16 text-center">
+          <span className="rounded-full bg-stone-50 p-4"><Clock size={32} className="text-slate-300" /></span>
           <p className="text-sm text-slate-400">Sin fichadas en el período seleccionado</p>
         </div>
       )}
@@ -390,11 +420,11 @@ function FichadasServicioTab({
           <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-2 capitalize">
             {formatDia(dia)}
           </p>
-          <div className="bg-white rounded-xl border border-stone-100 divide-y divide-stone-100 overflow-hidden">
+          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm divide-y divide-stone-100">
             {items.map(f => {
               const emp = f.expand?.empleado
               return (
-                <div key={f.id} className="flex items-center gap-3 px-4 py-2.5">
+                <div key={f.id} className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-stone-50">
                   <div className={`w-2 h-2 rounded-full shrink-0 ${
                     f.tipo === 'entrada' ? 'bg-emerald-500' : 'bg-slate-400'
                   }`} />
@@ -444,6 +474,16 @@ function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; 
       <div className="flex items-center justify-center gap-1 text-slate-400 mb-1">{icon}</div>
       <p className="text-sm font-semibold text-slate-800">{value}</p>
       <p className="text-xs text-slate-400">{label}</p>
+    </div>
+  )
+}
+
+function TabIntro({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">{eyebrow}</p>
+      <h2 className="mt-1 text-lg font-semibold text-slate-800">{title}</h2>
+      <p className="mt-1 text-xs text-slate-400">{description}</p>
     </div>
   )
 }

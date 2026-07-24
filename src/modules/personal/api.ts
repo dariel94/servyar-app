@@ -73,6 +73,34 @@ export async function getEmpleadoByUsuario(usuarioId: string): Promise<Empleado 
   }
 }
 
+/**
+ * Empleados a cargo de un Encargado: los que tienen un turno activo en
+ * algún servicio cuyo Servicio.encargado es este empleado (Fase 4 — fichar
+ * por otro). El encargado de un empleado se deriva siempre del servicio, no
+ * se guarda en el propio Empleado (ver docs/plan-requerimientos-16-7.md Fase 3/4).
+ */
+export async function getEmpleadosACargo(encargadoEmpleadoId: string): Promise<Empleado[]> {
+  const servicios = await pb.collection('servicios').getFullList<{ id: string }>({
+    filter: `encargado = "${escapePbString(encargadoEmpleadoId)}"`,
+    fields: 'id',
+  })
+  if (servicios.length === 0) return []
+
+  const filtroServicios = servicios.map(s => `servicio = "${s.id}"`).join(' || ')
+  const turnos = await pb.collection('turnos').getFullList<{ empleado: string }>({
+    filter: `activa = true && (${filtroServicios})`,
+    fields: 'empleado',
+  })
+  const empleadoIds = [...new Set(turnos.map(a => a.empleado))]
+  if (empleadoIds.length === 0) return []
+
+  const filtroEmpleados = empleadoIds.map(id => `id = "${id}"`).join(' || ')
+  return pb.collection('empleados').getFullList<Empleado>({
+    filter: filtroEmpleados,
+    sort: 'apellido,nombre',
+  })
+}
+
 export function getFotoUrl(empleado: Empleado) {
   if (!empleado.foto) return null
   return pb.files.getURL(empleado, empleado.foto, { thumb: '100x100' })

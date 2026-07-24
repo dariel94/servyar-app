@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus, ChevronUp, Trash2, Pencil, Loader2, Clock } from 'lucide-react'
 import { useHHEE, useCreateHHEE, useUpdateHHEE, useDeleteHHEE } from '../hooks/useHHEE'
 import { useAuth } from '../../../hooks/useAuth'
-import type { TipoHHEE, HHEE } from '../types'
+import type { TipoHHEE, EstadoHHEE, HHEE } from '../types'
 import { formatDateShort } from '../../../utils/format'
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -11,6 +11,12 @@ const tipoConfig: Record<TipoHHEE, { label: string; short: string; desc: string 
   parte_a_50:  { label: 'Parte A 50%',  short: 'A 50%',  desc: 'Días hábiles (factor 1.5)'          },
   parte_a_100: { label: 'Parte A 100%', short: 'A 100%', desc: 'Feriados / domingos (factor 2.0)'   },
   parte_b:     { label: 'Parte B',      short: 'Part.B', desc: 'No remunerativa'                    },
+}
+
+const estadoConfig: Record<EstadoHHEE, { label: string; style: string }> = {
+  pendiente: { label: 'Pendiente', style: 'bg-amber-50 text-amber-700 border-amber-200' },
+  aprobada:  { label: 'Aprobada',  style: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  rechazada: { label: 'Rechazada', style: 'bg-red-50 text-red-600 border-red-200' },
 }
 
 function formatPeso(n: number) {
@@ -23,7 +29,8 @@ interface Props { empleadoId: string }
 type FormMode = { mode: 'create' } | { mode: 'edit'; registro: HHEE }
 
 export default function HHEETab({ empleadoId }: Props) {
-  const { canManage } = useAuth()
+  const { can, user } = useAuth()
+  const canManage = can('hhee', 'editar')
   const { data: registros = [], isLoading } = useHHEE(empleadoId)
   const create = useCreateHHEE(empleadoId)
   const update = useUpdateHHEE(empleadoId)
@@ -34,20 +41,28 @@ export default function HHEETab({ empleadoId }: Props) {
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fd   = new FormData(e.currentTarget)
+    const fd     = new FormData(e.currentTarget)
+    const estado = fd.get('estado') as EstadoHHEE
     const data: Partial<HHEE> = {
       empleado:      empleadoId,
       fecha:         fd.get('fecha')         as string,
       tipo:          fd.get('tipo')          as TipoHHEE,
       horas:         Number(fd.get('horas')) || 0,
       monto:         Number(fd.get('monto')) || 0,
+      estado,
       observaciones: fd.get('observaciones') as string,
+    }
+    // Quien edita directamente el estado (aprueba/rechaza) desde acá también
+    // queda registrado como aprobador — mismo criterio que el panel dedicado.
+    if (estado !== 'pendiente' && user?.id) {
+      data.aprobado_por     = user.id
+      data.fecha_aprobacion = new Date().toISOString()
     }
 
     if (formMode?.mode === 'edit') {
       update.mutate({ id: formMode.registro.id, data }, { onSuccess: () => setFormMode(null) })
     } else {
-      create.mutate(data, { onSuccess: () => setFormMode(null) })
+      create.mutate({ ...data, creado_por: user?.id }, { onSuccess: () => setFormMode(null) })
     }
   }
 
@@ -143,6 +158,16 @@ export default function HHEETab({ empleadoId }: Props) {
                 placeholder="Servicio, motivo…" className={inputCls} />
             </FormField>
 
+            <FormField label="Estado">
+              <select name="estado"
+                defaultValue={formMode.mode === 'edit' ? formMode.registro.estado : 'pendiente'}
+                className={inputCls}>
+                <option value="pendiente">Pendiente</option>
+                <option value="aprobada">Aprobada</option>
+                <option value="rechazada">Rechazada</option>
+              </select>
+            </FormField>
+
             {formError && (
               <p className="text-xs text-red-600 font-medium">No se pudo guardar. Verificá los datos.</p>
             )}
@@ -197,6 +222,11 @@ export default function HHEETab({ empleadoId }: Props) {
                 {reg.observaciones && (
                   <p className="text-xs text-slate-500 mt-0.5 truncate">{reg.observaciones}</p>
                 )}
+                <span className={`inline-block mt-1.5 text-xs px-2 py-0.5 rounded-full border font-medium ${
+                  (estadoConfig[reg.estado] ?? estadoConfig.pendiente).style
+                }`}>
+                  {(estadoConfig[reg.estado] ?? estadoConfig.pendiente).label}
+                </span>
               </div>
 
               {/* Acciones */}

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { pb } from '../../../lib/pocketbase'
-import type { Asignacion } from '../../asignaciones/types'
+import type { Turno } from '../../turnos/types'
 import type { Asistencia } from '../../asistencia/types'
 import {
   useCreateLiquidacion,
@@ -112,10 +112,10 @@ function usePresentismoSnapshot(
     enabled: enabled && !!empleadoId,
   })
 
-  const { data: asignaciones = [], isLoading: la } = useQuery({
-    queryKey: ['asignaciones', 'historicas', empleadoId, 'liq'],
+  const { data: turnos = [], isLoading: la } = useQuery({
+    queryKey: ['turnos', 'historicos', empleadoId, 'liq'],
     queryFn:  () =>
-      pb.collection('asignaciones').getFullList<Asignacion>({
+      pb.collection('turnos').getFullList<Turno>({
         filter: `empleado = '${empleadoId}'`, requestKey: null,
       }),
     enabled: enabled && !!empleadoId,
@@ -137,12 +137,12 @@ function usePresentismoSnapshot(
     let horas      = 0
 
     for (const dia of dias) {
-      const tieneAsig = asignaciones.some(a => {
+      const tieneTurno = turnos.some(a => {
         const desde = a.fecha_desde?.slice(0, 10) ?? ''
         const hasta = a.fecha_hasta?.slice(0, 10) ?? ''
         return desde && dia >= desde && (!hasta || dia <= hasta)
       })
-      if (!tieneAsig) continue
+      if (!tieneTurno) continue
       laborables++
 
       const fDelDia = fichadas.filter(f => f.fecha_hora.slice(0, 10) === dia)
@@ -158,7 +158,7 @@ function usePresentismoSnapshot(
       dias_presentes:   presentes,
       horas_trabajadas: Math.round(horas * 10) / 10,
     }
-  }, [fichadas, asignaciones, year, month, hoy, lf, la])
+  }, [fichadas, turnos, year, month, hoy, lf, la])
 
   return { data, isLoading: lf || la }
 }

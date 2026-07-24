@@ -9,6 +9,7 @@ import PageHeader from '../../../components/ui/PageHeader'
 import Toolbar from '../../../components/ui/Toolbar'
 import DataTable, { type ColDef } from '../../../components/ui/DataTable'
 import StatusPill, { type StatusVariant } from '../../../components/ui/StatusPill'
+import ContentPanel from '../../../components/ui/ContentPanel'
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -131,7 +132,8 @@ type Filtro = EstadoOperativo | 'todos'
 
 export default function OperativosPage() {
   const navigate = useNavigate()
-  const { canManage } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('operativos', 'crear')
   const { data: operativos = [], isLoading } = useOperativos()
 
   const [busqueda, setBusqueda]           = useState('')
@@ -191,6 +193,7 @@ export default function OperativosPage() {
         Icon={Star}
         title="Operativos"
         count={operativos.length}
+        subtitle="Eventos, obras y trabajos extraordinarios"
         actions={canManage ? (
           <Link
             to="/operativos/nuevo"
@@ -202,6 +205,8 @@ export default function OperativosPage() {
         ) : undefined}
       />
 
+      <div className="flex flex-1 flex-col overflow-y-auto px-4 pb-5 lg:min-h-0 lg:overflow-hidden lg:px-6">
+      <ContentPanel className="flex min-h-0 flex-1 flex-col">
       <Toolbar
         search={busqueda}
         onSearch={setBusqueda}
@@ -290,6 +295,8 @@ export default function OperativosPage() {
           emptyMessage={emptyMsg}
           className="flex-1"
         />
+      </div>
+      </ContentPanel>
       </div>
     </div>
   )

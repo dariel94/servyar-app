@@ -198,9 +198,9 @@ describe('useAuth — logout', () => {
   })
 })
 
-// ── rol and canManage ─────────────────────────────────────────────────────────
+// ── rol and can ────────────────────────────────────────────────────────────────
 
-describe('useAuth — rol and canManage', () => {
+describe('useAuth — rol and can', () => {
   it('defaults to "operario" when user has no rol field', () => {
     mockAuthStore.record = makeAuthModel()
     const { result } = renderHook(() => useAuth())
@@ -213,34 +213,41 @@ describe('useAuth — rol and canManage', () => {
     expect(result.current.rol).toBe('admin')
   })
 
-  it('canManage is true for admin', () => {
+  it('can("personal","editar") is true for admin', () => {
     mockAuthStore.record = makeAuthModel({ rol: 'admin' })
     const { result } = renderHook(() => useAuth())
-    expect(result.current.canManage).toBe(true)
+    expect(result.current.can('personal', 'editar')).toBe(true)
   })
 
-  it('canManage is true for supervisor', () => {
+  it('can("personal","editar") is false for supervisor', () => {
     mockAuthStore.record = makeAuthModel({ rol: 'supervisor' })
     const { result } = renderHook(() => useAuth())
-    expect(result.current.canManage).toBe(true)
+    expect(result.current.can('personal', 'editar')).toBe(false)
   })
 
-  it('canManage is true for gerencia', () => {
+  it('can("servicios","ver") is true for supervisor, but can("servicios","editar") is false', () => {
+    mockAuthStore.record = makeAuthModel({ rol: 'supervisor' })
+    const { result } = renderHook(() => useAuth())
+    expect(result.current.can('servicios', 'ver')).toBe(true)
+    expect(result.current.can('servicios', 'editar')).toBe(false)
+  })
+
+  it('can("personal","editar") is true for gerencia', () => {
     mockAuthStore.record = makeAuthModel({ rol: 'gerencia' })
     const { result } = renderHook(() => useAuth())
-    expect(result.current.canManage).toBe(true)
+    expect(result.current.can('personal', 'editar')).toBe(true)
   })
 
-  it('canManage is false for operario', () => {
+  it('can returns false for operario on management modules', () => {
     mockAuthStore.record = makeAuthModel({ rol: 'operario' })
     const { result } = renderHook(() => useAuth())
-    expect(result.current.canManage).toBe(false)
+    expect(result.current.can('personal', 'editar')).toBe(false)
   })
 
-  it('canManage is false when no user (unauthenticated)', () => {
+  it('can returns false when no user (unauthenticated, defaults to operario)', () => {
     mockAuthStore.record = null
     const { result } = renderHook(() => useAuth())
-    expect(result.current.canManage).toBe(false)
+    expect(result.current.can('personal', 'editar')).toBe(false)
   })
 })
 

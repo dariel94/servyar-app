@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getEmpleados, getEmpleado, createEmpleado, updateEmpleado, deleteEmpleado, linkUsuarioEmpleado, getEmpleadoByUsuario } from '../api'
+import { getEmpleados, getEmpleado, createEmpleado, updateEmpleado, deleteEmpleado, linkUsuarioEmpleado, getEmpleadoByUsuario, getEmpleadosACargo } from '../api'
 
 export const empleadosKeys = {
   all: ['empleados'] as const,
@@ -59,5 +59,13 @@ export function useEmpleadoByUsuario(usuarioId: string) {
     queryKey: ['empleado-por-usuario', usuarioId],
     queryFn: () => getEmpleadoByUsuario(usuarioId),
     enabled: !!usuarioId,
+  })
+}
+
+export function useEmpleadosACargo(encargadoEmpleadoId: string) {
+  return useQuery({
+    queryKey: ['empleados-a-cargo', encargadoEmpleadoId],
+    queryFn: () => getEmpleadosACargo(encargadoEmpleadoId),
+    enabled: !!encargadoEmpleadoId,
   })
 }

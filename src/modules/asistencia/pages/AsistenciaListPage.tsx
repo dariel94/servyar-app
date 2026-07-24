@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, LogIn, LogOut, MapPin, Clock, Users } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, LogIn, LogOut, MapPin, Users } from 'lucide-react'
 import { useAsistencias } from '../hooks/useAsistencia'
 import type { Asistencia } from '../types'
 import MiniMap from '../../../components/MiniMap'
@@ -40,40 +40,43 @@ export default function AsistenciaListPage() {
   const cantFichadas  = fichadas?.length ?? 0
 
   return (
-    <div>
-      {/* Header fijo */}
-      <div className="bg-white border-b border-stone-100 sticky top-0 z-10">
-        <div className="px-4 lg:px-8 py-3">
-          <h1 className="font-semibold text-slate-800">Control de asistencia</h1>
+    <div className="space-y-5">
+      {/* Selector de fecha */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">Registro diario</p>
+          <h2 className="mt-1 text-lg font-semibold text-slate-800">Fichadas del día</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Entradas, salidas y ubicación registrada por cada empleado.
+          </p>
         </div>
 
-        {/* Navegación de fecha */}
-        <div className="flex items-center gap-2 px-4 lg:px-8 pb-3">
+        <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-1.5 sm:min-w-72">
           <button
             onClick={() => setFecha(d => addDays(d, -1))}
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-stone-100 active:bg-stone-200"
+            aria-label="Día anterior"
+            className="rounded-lg bg-white p-2 text-slate-500 shadow-sm transition-colors hover:text-teal-700 active:bg-stone-100"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={19} />
           </button>
           <div className="flex-1 text-center">
-            <p className="text-sm font-semibold text-slate-800">
+            <p className="text-sm font-semibold capitalize text-slate-700">
               {isHoy(fecha) ? 'Hoy' : fechaLabel(fecha)}
             </p>
-            {!isHoy(fecha) && (
-              <p className="text-xs text-slate-400">{fechaLabel(fecha)}</p>
-            )}
+            <p className="mt-0.5 text-[11px] text-slate-400">{fechaLabel(fecha)}</p>
           </div>
           <button
             onClick={() => setFecha(d => addDays(d, 1))}
             disabled={isHoy(fecha)}
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-stone-100 active:bg-stone-200 disabled:opacity-30"
+            aria-label="Día siguiente"
+            className="rounded-lg bg-white p-2 text-slate-500 shadow-sm transition-colors hover:text-teal-700 active:bg-stone-100 disabled:opacity-30"
           >
-            <ChevronRight size={18} />
+            <ChevronRight size={19} />
           </button>
           {!isHoy(fecha) && (
             <button
               onClick={() => setFecha(new Date().toISOString().slice(0, 10))}
-              className="text-xs font-medium text-teal-600 px-2 py-1 rounded-lg hover:bg-teal-50"
+              className="rounded-lg px-2 py-1 text-xs font-semibold text-teal-600 hover:bg-teal-50"
             >
               Hoy
             </button>
@@ -83,44 +86,32 @@ export default function AsistenciaListPage() {
 
       {/* Resumen rápido */}
       {!isLoading && fichadas && (
-        <div className="flex gap-3 px-4 lg:px-8 py-3 max-w-4xl">
-          <div className="flex-1 bg-white rounded-xl border border-stone-100 px-3 py-2.5 flex items-center gap-2">
-            <Users size={16} className="text-teal-500" />
-            <div>
-              <p className="text-xs text-slate-400">Empleados</p>
-              <p className="text-sm font-bold text-slate-800">{cantEmpleados}</p>
-            </div>
-          </div>
-          <div className="flex-1 bg-white rounded-xl border border-stone-100 px-3 py-2.5 flex items-center gap-2">
-            <LogIn size={16} className="text-emerald-500" />
-            <div>
-              <p className="text-xs text-slate-400">Entradas</p>
-              <p className="text-sm font-bold text-slate-800">
-                {fichadas.filter(f => f.tipo === 'entrada').length}
-              </p>
-            </div>
-          </div>
-          <div className="flex-1 bg-white rounded-xl border border-stone-100 px-3 py-2.5 flex items-center gap-2">
-            <LogOut size={16} className="text-slate-400" />
-            <div>
-              <p className="text-xs text-slate-400">Salidas</p>
-              <p className="text-sm font-bold text-slate-800">
-                {fichadas.filter(f => f.tipo === 'salida').length}
-              </p>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <DailySummary icon={<Users size={17} />} label="Empleados" value={cantEmpleados} />
+          <DailySummary
+            icon={<LogIn size={17} />}
+            label="Entradas"
+            value={fichadas.filter(f => f.tipo === 'entrada').length}
+          />
+          <DailySummary
+            icon={<LogOut size={17} />}
+            label="Salidas"
+            value={fichadas.filter(f => f.tipo === 'salida').length}
+          />
         </div>
       )}
 
       {/* Lista */}
-      <div className="px-4 lg:px-8 pb-6 space-y-3 max-w-4xl">
+      <div className="space-y-3">
         {isLoading && (
           <p className="text-center text-slate-400 text-sm py-12">Cargando…</p>
         )}
 
         {!isLoading && cantFichadas === 0 && (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <Clock size={36} className="text-slate-200" strokeWidth={1.5} />
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-200 bg-white py-16 text-center">
+            <span className="rounded-full bg-stone-50 p-4">
+              <CalendarDays size={34} className="text-slate-300" strokeWidth={1.3} />
+            </span>
             <div>
               <p className="text-sm font-medium text-slate-500">Sin fichadas registradas</p>
               <p className="text-xs text-slate-400 mt-0.5">para {isHoy(fecha) ? 'hoy' : fechaLabel(fecha)}</p>
@@ -133,7 +124,7 @@ export default function AsistenciaListPage() {
           const nombre = emp ? `${emp.apellido}, ${emp.nombre}` : fics[0].empleado
 
           return (
-            <div key={fics[0].empleado} className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+            <div key={fics[0].empleado} className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
               {/* Nombre del empleado */}
               <div className="px-4 py-2.5 bg-stone-50 border-b border-stone-100">
                 <p className="text-xs font-semibold text-slate-600">{nombre}</p>
@@ -151,6 +142,28 @@ export default function AsistenciaListPage() {
             </div>
           )
         })}
+      </div>
+    </div>
+  )
+}
+
+function DailySummary({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: number
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-stone-200 bg-white p-3.5 shadow-sm">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[11px] font-medium text-slate-400">{label}</p>
+        <p className="mt-0.5 truncate text-base font-semibold text-slate-700">{value}</p>
       </div>
     </div>
   )

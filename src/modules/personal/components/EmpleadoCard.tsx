@@ -3,11 +3,12 @@ import { ChevronRight } from 'lucide-react'
 import type { Empleado } from '../types'
 import { getFotoUrl } from '../api'
 import { formatDateShort } from '../../../utils/format'
+import StatusPill, { type StatusVariant } from '../../../components/ui/StatusPill'
 
-const estadoStyle: Record<string, string> = {
-  activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  inactivo:   'bg-slate-100 text-slate-500 border border-slate-200',
-  suspendido: 'bg-amber-50 text-amber-700 border border-amber-200',
+const estadoVariant: Record<string, StatusVariant> = {
+  activo: 'ok',
+  inactivo: 'off',
+  suspendido: 'warn',
 }
 
 const estadoLabel: Record<string, string> = {
@@ -32,10 +33,10 @@ export default function EmpleadoCard({ empleado: e }: { empleado: Empleado }) {
   return (
     <Link
       to={`/personal/${e.id}`}
-      className="flex items-center gap-3.5 bg-white px-4 py-4 border-b border-stone-100 active:bg-stone-50 transition-colors"
+      className="flex items-center gap-3.5 rounded-xl border border-ui-border bg-surface px-4 py-3.5 shadow-xs transition-colors hover:bg-surface-hover active:bg-surface-hover"
     >
       {/* Avatar */}
-      <div className="w-11 h-11 rounded-full bg-teal-50 text-teal-700 font-semibold text-sm flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-teal-100">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-bg text-sm font-semibold text-brand ring-1 ring-accent-bd">
         {fotoUrl
           ? <img src={fotoUrl} alt="" className="w-full h-full object-cover" />
           : getInitials(e)
@@ -44,23 +45,23 @@ export default function EmpleadoCard({ empleado: e }: { empleado: Empleado }) {
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-slate-800 truncate text-[15px] leading-snug">
+        <p className="truncate text-[14px] font-semibold leading-snug text-fg">
           {e.apellido}, {e.nombre}
         </p>
         {e.puesto && (
-          <p className="text-xs text-slate-500 truncate mt-0.5">{e.puesto}</p>
+          <p className="mt-0.5 truncate text-xs text-fg-body">{e.puesto}</p>
         )}
         {meta && (
-          <p className="text-xs text-slate-400 truncate mt-0.5 font-medium">{meta}</p>
+          <p className="mt-0.5 truncate text-xs font-medium text-fg-muted">{meta}</p>
         )}
       </div>
 
       {/* Estado + chevron */}
       <div className="flex items-center gap-1.5 shrink-0">
-        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${estadoStyle[e.estado] ?? estadoStyle.inactivo}`}>
+        <StatusPill variant={estadoVariant[e.estado] ?? 'off'}>
           {estadoLabel[e.estado] ?? e.estado}
-        </span>
-        <ChevronRight size={15} className="text-slate-300" />
+        </StatusPill>
+        <ChevronRight size={15} className="text-fg-subtle" />
       </div>
     </Link>
   )

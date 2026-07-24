@@ -139,6 +139,7 @@ export default function LocalizacionesList({ clienteId }: { clienteId: string })
               <label className={labelClass}>Dirección</label>
               <AddressAutocomplete
                 key="new"
+                onChange={setNewDir}
                 onSelect={handleNewAddress}
                 placeholder="Escribí la dirección para buscar…"
               />
@@ -221,6 +222,7 @@ export default function LocalizacionesList({ clienteId }: { clienteId: string })
                   <AddressAutocomplete
                     key={`edit-${loc.id}`}
                     defaultValue={editState.direccion}
+                    onChange={direccion => setEditState(prev => prev ? { ...prev, direccion } : prev)}
                     onSelect={handleEditAddress}
                     placeholder="Buscá o escribí la dirección…"
                   />

@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Loader2, CheckCircle2, XCircle, PackageCheck, Truck, Trash2, Building2, MapPin, Briefcase } from 'lucide-react'
+import { ArrowLeft, Loader2, CheckCircle2, XCircle, PackageCheck, Truck, Trash2, Building2, MapPin, Briefcase, Image as ImageIcon, DollarSign } from 'lucide-react'
 import { usePedido, useUpdatePedido, useDeletePedido } from '../hooks/useMateriales'
+import { getPedidoFotoUrl } from '../api'
 import { useServicio } from '../../../servicios/hooks/useServicios'
 import { useCliente } from '../../../clientes/hooks/useClientes'
 import { useAuth } from '../../../../hooks/useAuth'
@@ -19,16 +20,20 @@ const estadoConfig: Record<EstadoPedido, { label: string; style: string }> = {
 export default function PedidoDetailPage() {
   const { id }   = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { canManage, rol } = useAuth()
+  const { can } = useAuth()
+  const canManage  = can('deposito_pedidos', 'aprobar')
+  const puedeVerCosto   = can('costos', 'ver')
+  const puedeEditarCosto = can('costos', 'editar')
   const { data: pedido, isLoading } = usePedido(id!)
   const update = useUpdatePedido()
   const remove = useDeletePedido()
 
   const { data: servicio } = useServicio(pedido?.servicio ?? '')
-  const { data: cliente  } = useCliente(servicio?.cliente ?? '')
+  const { data: cliente  } = useCliente(can('clientes', 'ver') ? (servicio?.cliente ?? '') : '')
 
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmAccion, setConfirmAccion] = useState<EstadoPedido | null>(null)
+  const [costoTotal,    setCostoTotal]    = useState('')
 
   if (isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
   if (!pedido)   return <p className="text-center text-red-500 py-16 text-sm">Pedido no encontrado</p>
@@ -36,13 +41,18 @@ export default function PedidoDetailPage() {
   const est = estadoConfig[pedido.estado]
   const nombreCliente = cliente?.nombre_fantasia || cliente?.razon_social || servicio?.nombre_cliente || ''
   const ubicacion     = servicio?.nombre_localizacion || ''
+  const fotoUrl       = getPedidoFotoUrl(pedido)
 
   function cambiar(nuevoEstado: EstadoPedido) {
-    update.mutate({ id: id!, data: { estado: nuevoEstado } })
+    const data: Partial<typeof pedido> = { estado: nuevoEstado }
+    if (nuevoEstado === 'aprobado' && puedeEditarCosto && costoTotal.trim()) {
+      data.costo_total = Number(costoTotal)
+    }
+    update.mutate({ id: id!, data })
   }
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas">
       <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
         <Link to="/deposito/pedidos" className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
@@ -63,7 +73,7 @@ export default function PedidoDetailPage() {
 
         {/* Cliente / Servicio / Ubicación */}
         {(nombreCliente || pedido.servicio_nombre || ubicacion) && (
-          <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+          <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
             {nombreCliente && (
               <div className="flex items-center gap-3 px-4 py-3 border-b border-stone-100">
                 <Building2 size={15} className="text-slate-400 shrink-0" />
@@ -95,7 +105,7 @@ export default function PedidoDetailPage() {
         )}
 
         {/* Ítems */}
-        <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
           <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
             Materiales ({pedido.items?.length ?? 0})
           </p>
@@ -116,9 +126,46 @@ export default function PedidoDetailPage() {
         </div>
 
         {pedido.observaciones && (
-          <div className="bg-white rounded-xl border border-stone-100 px-4 py-3">
+          <div className="rounded-2xl border border-ui-border bg-surface px-4 py-3 shadow-xs">
             <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Observaciones</p>
             <p className="text-sm text-slate-800">{pedido.observaciones}</p>
+          </div>
+        )}
+
+        {/* Foto */}
+        {fotoUrl && (
+          <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
+            <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100 flex items-center gap-1.5">
+              <ImageIcon size={13} /> Foto
+            </p>
+            <a href={fotoUrl} target="_blank" rel="noopener noreferrer" className="block aspect-video bg-stone-100">
+              <img src={fotoUrl} alt="Foto del pedido" className="w-full h-full object-cover" />
+            </a>
+          </div>
+        )}
+
+        {/* Costo total — visible solo con permiso sobre costos */}
+        {puedeVerCosto && pedido.costo_total > 0 && (
+          <div className="flex items-center gap-3 rounded-2xl border border-ui-border bg-surface px-4 py-3 shadow-xs">
+            <DollarSign size={15} className="text-slate-400 shrink-0" />
+            <div>
+              <p className="text-[10px] text-slate-400 uppercase tracking-wide">Costo total</p>
+              <p className="text-sm font-semibold text-slate-800">${pedido.costo_total.toLocaleString('es-AR')}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Carga de costo — solo al aprobar, solo con permiso de costos */}
+        {pedido.estado === 'pendiente' && canManage && puedeEditarCosto && (
+          <div className="rounded-2xl border border-ui-border bg-surface px-4 py-3 shadow-xs">
+            <label className="block text-xs font-medium text-slate-500 mb-1.5">Costo total (opcional, se guarda al aprobar)</label>
+            <input
+              type="number" min="0" step="0.01"
+              value={costoTotal}
+              onChange={e => setCostoTotal(e.target.value)}
+              placeholder="0"
+              className="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500"
+            />
           </div>
         )}
 
@@ -164,8 +211,8 @@ export default function PedidoDetailPage() {
             )
           )}
 
-          {/* Gerencia/Admin: marcar despachado (comprado y enviado al servicio) */}
-          {pedido.estado === 'aprobado' && (rol === 'gerencia' || rol === 'admin') && (
+          {/* Gerencia/Admin/Administración: marcar despachado (comprado y enviado al servicio) */}
+          {pedido.estado === 'aprobado' && canManage && (
             <button onClick={() => cambiar('despachado')} disabled={update.isPending}
               className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white rounded-xl py-3 text-sm font-semibold disabled:opacity-60">
               {update.isPending && <Loader2 size={14} className="animate-spin" />}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, Loader2, ImagePlus } from 'lucide-react'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Loader2, ImagePlus, Package } from 'lucide-react'
+import PageHeader from '../../../../components/ui/PageHeader'
 import { useMaterial, useCreateMaterial, useUpdateMaterial, useDeleteMaterial } from '../hooks/useMateriales'
 import { getFotoUrl } from '../api'
 
@@ -10,6 +11,9 @@ export default function MaterialFormPage() {
   const { id }   = useParams<{ id: string }>()
   const isEdit   = !!id
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const servicioId = params.get('servicio') ?? ''
+  const query = servicioId ? `?servicio=${servicioId}` : ''
 
   const { data: material, isLoading } = useMaterial(id ?? '')
   const create = useCreateMaterial()
@@ -34,6 +38,7 @@ export default function MaterialFormPage() {
     const fd   = new FormData(e.currentTarget)
     const foto = fileRef.current?.files?.[0] ?? null
     const data = {
+      servicio:        servicioId || material?.servicio || '',
       nombre:          fd.get('nombre') as string,
       descripcion:     fd.get('descripcion') as string,
       unidad:          fd.get('unidad') as string,
@@ -42,9 +47,9 @@ export default function MaterialFormPage() {
       stock_minimo:    Number(fd.get('stock_minimo')) || 0,
     }
     if (isEdit) {
-      update.mutate({ id: id!, data, foto }, { onSuccess: () => navigate('/deposito/materiales') })
+      update.mutate({ id: id!, data, foto }, { onSuccess: () => navigate(`/deposito/materiales${query}`) })
     } else {
-      create.mutate({ data, foto }, { onSuccess: () => navigate('/deposito/materiales') })
+      create.mutate({ data, foto }, { onSuccess: () => navigate(`/deposito/materiales${query}`) })
     }
   }
 
@@ -53,17 +58,11 @@ export default function MaterialFormPage() {
   const imgSrc = preview ?? fotoActual
 
   return (
-    <div>
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/deposito/materiales" className="text-teal-600 p-1 -ml-1">
-          <ArrowLeft size={20} />
-        </Link>
-        <span className="flex-1 font-semibold text-slate-800">
-          {isEdit ? 'Editar material' : 'Nuevo material'}
-        </span>
-      </div>
+    <div className="min-h-full bg-canvas">
+      <PageHeader Icon={Package} title={isEdit ? 'Editar material' : 'Nuevo material'} subtitle="Datos, unidad de medida y niveles de stock"
+        actions={<Link to={`/deposito/materiales${query}`} className="rounded-lg p-2 text-fg-muted hover:bg-surface-hover"><ArrowLeft size={16} /></Link>} />
 
-      <form onSubmit={handleSubmit} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
+      <form onSubmit={handleSubmit} className="mx-auto max-w-3xl space-y-4 px-4 pb-6 lg:px-6">
         {/* Foto */}
         <div className="flex justify-center">
           <button type="button" onClick={() => fileRef.current?.click()}
@@ -119,7 +118,7 @@ export default function MaterialFormPage() {
         )}
 
         <button type="submit" disabled={isPending}
-          className="w-full flex items-center justify-center gap-2 bg-teal-600 text-white rounded-xl py-3 font-semibold text-sm disabled:opacity-60 active:bg-teal-700 transition-colors">
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-white transition-opacity disabled:opacity-60">
           {isPending && <Loader2 size={16} className="animate-spin" />}
           {isPending ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Registrar material'}
         </button>
@@ -150,19 +149,19 @@ export default function MaterialFormPage() {
   )
 }
 
-const IC = 'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white'
+const IC = 'w-full rounded-xl border border-ui-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand'
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
-      <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">{title}</p>
-      <div className="divide-y divide-stone-100">{children}</div>
+    <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-xs">
+      <p className="border-b border-ui-divider bg-surface-2 px-4 py-2.5 text-xs font-semibold text-fg-muted">{title}</p>
+      <div className="divide-y divide-ui-divider">{children}</div>
     </div>
   )
 }
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="px-4 py-3">
-      {label && <label className="block text-xs font-medium text-slate-500 mb-1.5">{label}</label>}
+      {label && <label className="mb-1.5 block text-xs font-medium text-fg-muted">{label}</label>}
       {children}
     </div>
   )

@@ -1,10 +1,10 @@
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Briefcase, Plus, MapPin, RefreshCw, Clock, Users } from 'lucide-react'
+import { Archive, Briefcase, CheckCircle2, CirclePause, Plus, MapPin, RefreshCw, Clock, Users } from 'lucide-react'
 import { useServicios } from '../hooks/useServicios'
 import ServicioCard from '../components/ServicioCard'
 import type { EstadoServicio, Servicio } from '../types'
-import { useAllAsignacionesActivas, useAsignacionesByEmpleado } from '../../asignaciones/hooks/useAsignaciones'
+import { useAllTurnosActivos, useTurnosByEmpleado } from '../../turnos/hooks/useTurnos'
 import { useEmpleados, useEmpleadoByUsuario } from '../../personal/hooks/useEmpleados'
 import { useAuth } from '../../../hooks/useAuth'
 import { formatDateShort } from '../../../utils/format'
@@ -12,6 +12,9 @@ import PageHeader from '../../../components/ui/PageHeader'
 import Toolbar from '../../../components/ui/Toolbar'
 import DataTable, { type ColDef } from '../../../components/ui/DataTable'
 import StatusPill, { type StatusVariant } from '../../../components/ui/StatusPill'
+import ContentPanel from '../../../components/ui/ContentPanel'
+import FilterSelect from '../../../components/ui/FilterSelect'
+import MetricCard from '../../../components/ui/MetricCard'
 
 type Filtro = 'todos' | EstadoServicio
 
@@ -30,10 +33,10 @@ function ServiciosOperario() {
   const userId = (user as Record<string, unknown>)?.['id'] as string ?? ''
 
   const { data: empleado }                     = useEmpleadoByUsuario(userId)
-  const { data: asignaciones = [], isLoading } = useAsignacionesByEmpleado(empleado?.id ?? '')
+  const { data: turnos = [], isLoading }       = useTurnosByEmpleado(empleado?.id ?? '')
   const { data: servicios = [] }               = useServicios()
 
-  const serviciosIds = new Set(asignaciones.map(a => a.servicio))
+  const serviciosIds = new Set(turnos.map(a => a.servicio))
   const misServicios = servicios.filter(s => serviciosIds.has(s.id))
 
   if (isLoading) return <p className="text-center text-fg-muted py-16 text-[13px]">Cargando…</p>
@@ -74,7 +77,9 @@ function ServiciosOperario() {
 // ── Vista para admin/supervisor/gerencia ──────────────────────────────────────
 export default function ServiciosPage() {
   const { rol } = useAuth()
-  if (rol === 'operario') return <ServiciosOperario />
+  // Encargado tiene acceso limitado (solo fichadas de su equipo): reusa la
+  // vista acotada de operario en vez del listado completo de servicios.
+  if (rol === 'operario' || rol === 'encargado') return <ServiciosOperario />
   return <ServiciosAdminPage />
 }
 
@@ -82,24 +87,25 @@ function ServiciosAdminPage() {
   const navigate = useNavigate()
   const [search, setSearch]   = useState('')
   const [filtro, setFiltro]   = useState<Filtro>('todos')
+  const [cliente, setCliente] = useState('todos')
   const [sortKey, setSortKey] = useState('nombre')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
 
   const { data: servicios, isLoading }      = useServicios(search)
-  const { data: asignacionesActivas = [] }  = useAllAsignacionesActivas()
+  const { data: turnosActivos = [] }        = useAllTurnosActivos()
   const { data: empleados = [] }            = useEmpleados()
 
   const asignadosPorServicio = useMemo(() => {
     const map: Record<string, number> = {}
-    for (const asig of asignacionesActivas) {
+    for (const asig of turnosActivos) {
       map[asig.servicio] = (map[asig.servicio] ?? 0) + 1
     }
     return map
-  }, [asignacionesActivas])
+  }, [turnosActivos])
 
   const operariosPorServicio = useMemo(() => {
     const map: Record<string, string[]> = {}
-    for (const asig of asignacionesActivas) {
+    for (const asig of turnosActivos) {
       const emp = empleados.find(e => e.id === asig.empleado)
       if (!emp) continue
       const nombre = `${emp.apellido} ${emp.nombre[0]}.`
@@ -107,15 +113,18 @@ function ServiciosAdminPage() {
       map[asig.servicio].push(nombre)
     }
     return map
-  }, [asignacionesActivas, empleados])
+  }, [turnosActivos, empleados])
 
   function countFor(key: Filtro) {
     if (!servicios) return 0
-    return key === 'todos' ? servicios.length : servicios.filter(s => s.estado === key).length
+    const base = servicios.filter(s => cliente === 'todos' || s.nombre_cliente === cliente)
+    return key === 'todos' ? base.length : base.filter(s => s.estado === key).length
   }
 
+  const clientes = [...new Set((servicios ?? []).map(s => s.nombre_cliente).filter(Boolean))].sort()
   const filtered = (servicios ?? [])
     .filter(s => filtro === 'todos' || s.estado === filtro)
+    .filter(s => cliente === 'todos' || s.nombre_cliente === cliente)
     .sort((a, b) => {
       const av = (a[sortKey as keyof Servicio] as string) ?? ''
       const bv = (b[sortKey as keyof Servicio] as string) ?? ''
@@ -133,6 +142,9 @@ function ServiciosAdminPage() {
     { value: 'suspendido', label: `Suspendidos (${countFor('suspendido')})` },
     { value: 'finalizado', label: `Finalizados (${countFor('finalizado')})` },
   ]
+  const totalActivos = (servicios ?? []).filter(s => s.estado === 'activo').length
+  const totalSuspendidos = (servicios ?? []).filter(s => s.estado === 'suspendido').length
+  const totalFinalizados = (servicios ?? []).filter(s => s.estado === 'finalizado').length
 
   const cols: ColDef<Servicio>[] = [
     {
@@ -219,6 +231,7 @@ function ServiciosAdminPage() {
         Icon={Briefcase}
         title="Servicios"
         count={servicios?.length}
+        subtitle="Operación, dotación y seguimiento por cliente"
         actions={
           <Link
             to="/servicios/nuevo"
@@ -230,6 +243,14 @@ function ServiciosAdminPage() {
         }
       />
 
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-5 lg:min-h-0 lg:overflow-hidden lg:px-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <MetricCard Icon={Briefcase} label="Total" value={servicios?.length ?? 0} />
+        <MetricCard Icon={CheckCircle2} label="Activos" value={totalActivos} tone="ok" />
+        <MetricCard Icon={CirclePause} label="Suspendidos" value={totalSuspendidos} tone="warn" />
+        <MetricCard Icon={Archive} label="Finalizados" value={totalFinalizados} tone="off" />
+      </div>
+      <ContentPanel className="flex min-h-0 flex-1 flex-col">
       <Toolbar
         search={search}
         onSearch={setSearch}
@@ -237,6 +258,16 @@ function ServiciosAdminPage() {
         segments={segments}
         activeSegment={filtro}
         onSegment={setFiltro}
+        actions={
+          <FilterSelect
+            label="Cliente"
+            value={cliente}
+            defaultValue="todos"
+            defaultLabel="Todos"
+            options={clientes.map(item => ({ value: item, label: item }))}
+            onChange={setCliente}
+          />
+        }
       />
 
       {/* ── Vista mobile: cards ─────────────────────────────────── */}
@@ -248,7 +279,9 @@ function ServiciosAdminPage() {
           <div className="flex flex-col items-center gap-3 py-20 text-fg-subtle">
             <Briefcase size={44} strokeWidth={1} />
             <p className="text-[13px] text-fg-muted">
-              {search ? 'Sin resultados para esa búsqueda' : 'No hay servicios registrados'}
+              {search || filtro !== 'todos' || cliente !== 'todos'
+                ? 'Sin resultados para los filtros seleccionados'
+                : 'No hay servicios registrados'}
             </p>
           </div>
         )}
@@ -272,9 +305,15 @@ function ServiciosAdminPage() {
           onSort={handleSort}
           onRowClick={s => navigate(`/servicios/${s.id}`)}
           loading={isLoading}
-          emptyMessage={search ? 'Sin resultados para esa búsqueda' : 'No hay servicios registrados'}
+          emptyMessage={
+            search || filtro !== 'todos' || cliente !== 'todos'
+              ? 'Sin resultados para los filtros seleccionados'
+              : 'No hay servicios registrados'
+          }
           className="flex-1"
         />
+      </div>
+      </ContentPanel>
       </div>
     </div>
   )

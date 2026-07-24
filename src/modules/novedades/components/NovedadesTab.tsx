@@ -31,7 +31,8 @@ interface Props { empleadoId: string }
 type FormMode = { mode: 'create' } | { mode: 'edit'; novedad: Novedad }
 
 export default function NovedadesTab({ empleadoId }: Props) {
-  const { canManage } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('novedades', 'editar')
   const { data: novedades = [], isLoading } = useNovedades(empleadoId)
   const create = useCreateNovedad(empleadoId)
   const update = useUpdateNovedad(empleadoId)

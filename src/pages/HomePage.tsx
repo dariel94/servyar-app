@@ -5,26 +5,19 @@ import {
   LogIn, LogOut, AlertCircle,
   ClipboardCheck, Bell,
   CheckCircle2, XCircle, PackageCheck, Truck,
-  FileText, Star, ArrowRight, Plus, Activity,
+  FileText, ArrowRight, Plus, Activity,
 } from 'lucide-react'
 import { useAuth, type RolUsuario } from '../hooks/useAuth'
 import { useEmpleados } from '../modules/personal/hooks/useEmpleados'
 import { useEmpleadoByUsuario } from '../modules/personal/hooks/useEmpleados'
 import { useClientes } from '../modules/clientes/hooks/useClientes'
 import { useServicios } from '../modules/servicios/hooks/useServicios'
-import { useAsignacionesFichaje } from '../modules/asignaciones/hooks/useAsignaciones'
+import { useTurnosFichaje } from '../modules/turnos/hooks/useTurnos'
 import { useUltimaFichada, useAsistencias } from '../modules/asistencia/hooks/useAsistencia'
 import { usePedidosPropios } from '../modules/deposito/materiales/hooks/useMateriales'
 import { usePresupuestos } from '../modules/presupuestos/hooks/usePresupuestos'
 import { useAlertas } from '../modules/alertas/hooks/useAlertas'
-
-
-const rolLabel: Record<RolUsuario, string> = {
-  admin:      'Administrador',
-  supervisor: 'Supervisor',
-  gerencia:   'Gerencia',
-  operario:   'Operario',
-}
+import { ROL_LABELS as rolLabel } from '../modules/usuarios/types'
 
 function greeting() {
   const h = new Date().getHours()
@@ -44,7 +37,7 @@ function firstName(user: Record<string, unknown> | null) {
 function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol: RolUsuario }) {
   const userId = (user as Record<string, unknown>)?.['id'] as string ?? ''
   const { data: empleado }                                             = useEmpleadoByUsuario(userId)
-  const { data: asignaciones = [], isLoading: loadingAsig }           = useAsignacionesFichaje(empleado?.id ?? '')
+  const { data: turnos = [], isLoading: loadingAsig }                  = useTurnosFichaje(empleado?.id ?? '')
   const { data: ultimaFichada }                                        = useUltimaFichada(empleado?.id ?? '')
   const { data: misPedidos   = [] }                                    = usePedidosPropios(userId)
   const { data: servicios    = [] }                                    = useServicios()
@@ -57,7 +50,7 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
 
   const hoy = new Date().toISOString().slice(0, 10)
 
-  const serviciosHoy = asignaciones.filter(a => {
+  const serviciosHoy = turnos.filter(a => {
     const s = a.expand?.servicio
     if (!s) return true
     if (s.estado !== 'activo') return false
@@ -71,7 +64,7 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
 
   const accesos = [
     { to: '/asistencia', label: 'Asistencia',    desc: 'Fichar entrada / salida', Icon: CalendarCheck, iconBg: 'bg-teal-600'  },
-    { to: '/servicios',  label: 'Mis servicios', desc: 'Ver tus asignaciones',    Icon: Briefcase,     iconBg: 'bg-violet-500' },
+    { to: '/servicios',  label: 'Mis servicios', desc: 'Ver tus turnos',          Icon: Briefcase,     iconBg: 'bg-violet-500' },
     { to: '/pedidos',    label: 'Pedidos',        desc: 'Solicitar materiales',    Icon: ShoppingBag,   iconBg: 'bg-slate-700'  },
   ]
 
@@ -86,7 +79,7 @@ function HomeOperario({ user, rol }: { user: Record<string, unknown> | null; rol
         </span>
       </div>
 
-      {!loadingAsig && asignaciones.length > 0 && (
+      {!loadingAsig && turnos.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">
             {serviciosHoy.length > 0
@@ -287,7 +280,6 @@ function HomeAdmin({ user }: { user: Record<string, unknown> | null; rol: RolUsu
     { to: '/personal/nuevo',         label: 'Empleado',    Icon: Users        },
     { to: '/servicios/nuevo',        label: 'Servicio',    Icon: Briefcase    },
     { to: '/presupuestos/nuevo',     label: 'Presupuesto', Icon: FileText     },
-    { to: '/operativos/nuevo',       label: 'Operativo',   Icon: Star         },
     { to: '/deposito/pedidos/nuevo', label: 'Pedido',      Icon: ShoppingBag  },
   ]
 
@@ -471,9 +463,42 @@ function HomeAdmin({ user }: { user: Record<string, unknown> | null; rol: RolUsu
   )
 }
 
+// ── Vista para encargado ──────────────────────────────────────────────────────
+// Acceso limitado: solo gestiona/visualiza fichadas de su equipo (Fase 1,
+// docs/plan-requerimientos-16-7.md). La selección de "empleados a cargo" y el
+// flujo de fichar por ellos se construye en una fase posterior (Fichadas).
+function HomeEncargado({ user, rol }: { user: Record<string, unknown> | null; rol: RolUsuario }) {
+  return (
+    <div className="px-4 py-5 space-y-6 max-w-lg">
+      <div className="pt-1">
+        <p className="text-sm text-slate-400">{greeting()},</p>
+        <h1 className="text-2xl font-bold text-slate-800 mt-0.5">{firstName(user)}</h1>
+        <span className="inline-block mt-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-100">
+          {rolLabel[rol]}
+        </span>
+      </div>
+
+      <Link
+        to="/asistencia"
+        className="flex items-center gap-3.5 bg-white border border-stone-100 rounded-2xl px-4 py-4 active:bg-stone-50 transition-colors"
+      >
+        <div className="w-11 h-11 rounded-xl bg-teal-600 flex items-center justify-center shrink-0">
+          <CalendarCheck size={20} className="text-white" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-slate-800 text-sm">Asistencia</p>
+          <p className="text-xs text-slate-400 mt-0.5">Gestionar fichadas de tu equipo</p>
+        </div>
+        <ArrowRight size={16} className="text-slate-300 shrink-0" />
+      </Link>
+    </div>
+  )
+}
+
 // ── Raíz ──────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const { user, rol } = useAuth()
-  if (rol === 'operario') return <HomeOperario user={user} rol={rol} />
+  if (rol === 'operario')  return <HomeOperario user={user} rol={rol} />
+  if (rol === 'encargado') return <HomeEncargado user={user} rol={rol} />
   return <HomeAdmin user={user} rol={rol} />
 }

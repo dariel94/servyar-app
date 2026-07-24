@@ -80,7 +80,8 @@ interface Props { empleadoId: string }
 type FormMode = { mode: 'create' } | { mode: 'edit'; evaluacion: Evaluacion }
 
 export default function EvaluacionesTab({ empleadoId }: Props) {
-  const { canManage } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('evaluaciones', 'editar')
   const { data: evaluaciones = [], isLoading } = useEvaluaciones(empleadoId)
   const create = useCreateEvaluacion(empleadoId)
   const update = useUpdateEvaluacion(empleadoId)

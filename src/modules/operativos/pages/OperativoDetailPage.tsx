@@ -30,7 +30,9 @@ type Tab = 'info' | 'personal'
 export default function OperativoDetailPage() {
   const { id }   = useParams<{ id: string }>()
   const navigate  = useNavigate()
-  const { canManage, rol } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('operativos', 'editar')
+  const puedeEliminar = can('operativos', 'eliminar')
   const [tab, setTab]         = useState<Tab>('info')
   const [confirmDel, setConfirmDel]         = useState(false)
   const [confirmAccion, setConfirmAccion]   = useState<EstadoOperativo | null>(null)
@@ -59,22 +61,22 @@ export default function OperativoDetailPage() {
   ]).filter(a => a.key !== operativo.estado)
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas pb-6">
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/operativos" className="text-teal-600 p-1 -ml-1">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
+        <Link to="/operativos" className="-ml-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
           <ArrowLeft size={20} />
         </Link>
-        <span className="flex-1 font-semibold text-slate-800 truncate">{operativo.nombre}</span>
+        <span className="flex-1 truncate font-semibold text-fg">{operativo.nombre}</span>
         {canManage && (
-          <Link to={`/operativos/${id}/editar`} className="text-teal-600 p-1 -mr-1">
+          <Link to={`/operativos/${id}/editar`} className="-mr-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
             <Pencil size={18} />
           </Link>
         )}
       </div>
 
       {/* Header */}
-      <div className="bg-white px-4 py-5 border-b border-stone-100">
+      <div className="mx-4 mt-4 rounded-2xl border border-ui-border bg-surface p-5 shadow-sm lg:mx-8">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-base font-bold text-slate-800">{operativo.nombre}</h1>
@@ -109,11 +111,11 @@ export default function OperativoDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex bg-white border-b border-stone-200">
+      <div className="mx-4 mt-4 flex rounded-xl border border-ui-border bg-surface p-1 lg:mx-8">
         {([['info', 'Información'], ['personal', 'Personal']] as [Tab, string][]).map(([t, label]) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-3 text-sm font-medium transition-colors ${
-              tab === t ? 'text-teal-600 border-b-2 border-teal-600' : 'text-slate-500'
+            className={`flex-1 rounded-lg py-2.5 text-sm font-medium transition-colors ${
+              tab === t ? 'bg-accent-bg text-brand' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
             }`}>
             {label}
           </button>
@@ -121,7 +123,7 @@ export default function OperativoDetailPage() {
       </div>
 
       {/* Contenido */}
-      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
+      <div className="space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {tab === 'info' && (
           <>
@@ -220,7 +222,7 @@ export default function OperativoDetailPage() {
             )}
 
             {/* Eliminar — solo gerencia/admin */}
-            {(rol === 'admin' || rol === 'gerencia') && (
+            {puedeEliminar && (
               <div className="pt-2">
                 {!confirmDel ? (
                   <button onClick={() => setConfirmDel(true)}
@@ -259,7 +261,8 @@ export default function OperativoDetailPage() {
 // ── Tab Personal ──────────────────────────────────────────────────────────────
 
 function PersonalTab({ operativoId }: { operativoId: string }) {
-  const { canManage } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('operativos', 'editar')
   const { data: asignaciones = [], isLoading } = useAsignacionesOperativo(operativoId)
   const { data: empleados    = [] }             = useEmpleados()
   const createAsig = useCreateAsignacionOperativo(operativoId)

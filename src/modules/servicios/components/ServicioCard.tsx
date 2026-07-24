@@ -16,7 +16,7 @@ const estadoLabel: Record<string, string> = {
 interface Props {
   servicio:       Servicio
   operarios?:     string[]  // nombres para mostrar (puede fallar si empleados no cargó)
-  asignados?:     number    // conteo directo desde asignaciones (siempre fiable)
+  asignados?:     number    // conteo directo desde turnos (siempre fiable)
 }
 
 export default function ServicioCard({ servicio: s, operarios, asignados }: Props) {
@@ -87,7 +87,7 @@ function PersonalBadge({
   asignados?: number
   planCnt:    number
 }) {
-  // asignados es el conteo fiable desde la query directa de asignaciones.
+  // asignados es el conteo fiable desde la query directa de turnos.
   // operarios puede tener menos nombres si el lookup de empleados es parcial,
   // pero la cantidad es siempre correcta.
   const asigCnt = asignados ?? operarios?.length ?? 0

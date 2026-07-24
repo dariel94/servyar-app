@@ -26,9 +26,9 @@ export default function Toolbar<T extends string>({
   actions,
 }: ToolbarProps<T>) {
   return (
-    <div className="flex items-center gap-3 px-6 py-3 border-b border-ui-border bg-surface-2">
+    <div className="flex flex-wrap items-center gap-3 px-6 py-3 border-b border-ui-border bg-surface-2">
       {/* Search */}
-      <div className="relative flex-1 max-w-xs">
+      <div className="relative min-w-52 flex-1 max-w-xs">
         <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
         <input
           type="search"

@@ -9,11 +9,8 @@ import { ROL_LABELS } from '../types'
 type Filtro = 'todos' | RolUsuario
 
 const FILTROS: { key: Filtro; label: string }[] = [
-  { key: 'todos',      label: 'Todos' },
-  { key: 'admin',      label: ROL_LABELS.admin },
-  { key: 'gerencia',   label: ROL_LABELS.gerencia },
-  { key: 'supervisor', label: ROL_LABELS.supervisor },
-  { key: 'operario',   label: ROL_LABELS.operario },
+  { key: 'todos', label: 'Todos' },
+  ...(Object.entries(ROL_LABELS) as [RolUsuario, string][]).map(([key, label]) => ({ key, label })),
 ]
 
 export default function UsuariosPage() {
@@ -29,26 +26,26 @@ export default function UsuariosPage() {
   }
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas pb-6">
       {/* Búsqueda */}
-      <div className="sticky top-0 bg-white border-b border-stone-200 px-4 lg:px-8 py-3 z-10">
+      <div className="sticky top-0 z-10 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
         <div className="relative">
           <Search
             size={15}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted"
           />
           <input
             type="search"
             placeholder="Buscar por nombre o email…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 border border-stone-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-colors bg-white"
+            className="w-full rounded-xl border border-ui-border bg-surface py-2.5 pl-9 pr-4 text-sm text-fg placeholder:text-fg-faint outline-none transition-colors focus:ring-2 focus:ring-brand"
           />
         </div>
       </div>
 
       {/* Filtros por rol */}
-      <div className="flex gap-2 px-4 py-3 bg-stone-50 border-b border-stone-100 overflow-x-auto scrollbar-hide">
+      <div className="flex gap-2 overflow-x-auto border-b border-ui-border bg-surface-2 px-4 py-3 scrollbar-hide">
         {FILTROS.map(f => {
           const isActive = filtro === f.key
           const count    = countFor(f.key)
@@ -58,8 +55,8 @@ export default function UsuariosPage() {
               onClick={() => setFiltro(f.key)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
                 isActive
-                  ? 'bg-slate-800 text-white border-slate-800 shadow-sm'
-                  : 'bg-white text-slate-500 border-stone-200 active:bg-stone-50'
+                  ? 'border-brand bg-brand text-white shadow-sm'
+                  : 'border-ui-border bg-surface text-fg-muted active:bg-surface-hover'
               }`}
             >
               {f.label}

@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  getMaquinas, getMaquina, createMaquina, updateMaquina, deleteMaquina,
-  getMantenimientosByMaquina, createMantenimiento, updateMantenimiento, deleteMantenimiento,
+  getMaquinas, getMaquinasByServicio, getMaquina, createMaquina, updateMaquina, deleteMaquina,
+  getMantenimientosByMaquina, getUltimosTraslados, createMantenimiento, updateMantenimiento, deleteMantenimiento,
 } from '../api'
 import type { Maquina, NuevoMantenimiento, Mantenimiento } from '../types'
 
@@ -13,13 +13,21 @@ const MKEY = (maquinaId: string) => ['mantenimientos', maquinaId] as const
 export const useMaquinas = () =>
   useQuery({ queryKey: KEY, queryFn: getMaquinas })
 
+export const useMaquinasByServicio = (servicioId: string) =>
+  useQuery({
+    queryKey: [...KEY, 'servicio', servicioId],
+    queryFn: () => getMaquinasByServicio(servicioId),
+    enabled: !!servicioId,
+  })
+
 export const useMaquina = (id: string) =>
   useQuery({ queryKey: [...KEY, id], queryFn: () => getMaquina(id), enabled: !!id })
 
 export function useCreateMaquina() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: Partial<Maquina>) => createMaquina(data),
+    mutationFn: ({ data, foto }: { data: Partial<Maquina>; foto?: File | null }) =>
+      createMaquina(data, foto),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
@@ -27,7 +35,8 @@ export function useCreateMaquina() {
 export function useUpdateMaquina() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Maquina> }) => updateMaquina(id, data),
+    mutationFn: ({ id, data, foto }: { id: string; data: Partial<Maquina>; foto?: File | null }) =>
+      updateMaquina(id, data, foto),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
@@ -49,6 +58,10 @@ export const useMantenimientosByMaquina = (maquinaId: string) =>
     enabled:  !!maquinaId,
   })
 
+// Último traslado por máquina, para el filtro por servicio de MaquinasPage (Fase 7)
+export const useUltimosTraslados = () =>
+  useQuery({ queryKey: ['mantenimientos', 'traslados'], queryFn: getUltimosTraslados })
+
 export function useCreateMantenimiento(maquinaId: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -56,6 +69,7 @@ export function useCreateMantenimiento(maquinaId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: MKEY(maquinaId) })
       qc.invalidateQueries({ queryKey: KEY }) // para refrescar fecha_ultimo_mantenimiento
+      qc.invalidateQueries({ queryKey: ['mantenimientos', 'traslados'] })
     },
   })
 }
@@ -65,7 +79,10 @@ export function useUpdateMantenimiento(maquinaId: string) {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<NuevoMantenimiento> }) =>
       updateMantenimiento(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: MKEY(maquinaId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: MKEY(maquinaId) })
+      qc.invalidateQueries({ queryKey: ['mantenimientos', 'traslados'] })
+    },
   })
 }
 
@@ -73,7 +90,10 @@ export function useDeleteMantenimiento(maquinaId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteMantenimiento(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: MKEY(maquinaId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: MKEY(maquinaId) })
+      qc.invalidateQueries({ queryKey: ['mantenimientos', 'traslados'] })
+    },
   })
 }
 

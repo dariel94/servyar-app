@@ -3,13 +3,10 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, Loader2, Eye, EyeOff } from 'lucide-react'
 import { useUsuario, useCreateUsuario, useUpdateUsuario } from '../hooks/useUsuarios'
 import { getUserFacingMessage } from '../../../utils/errorHandler'
+import { ROL_LABELS } from '../types'
 
-const ROLES = [
-  { value: 'admin',      label: 'Administrador' },
-  { value: 'gerencia',   label: 'Gerencia' },
-  { value: 'supervisor', label: 'Supervisor' },
-  { value: 'operario',   label: 'Operario' },
-] as const
+const ROLES = (Object.entries(ROL_LABELS) as [keyof typeof ROL_LABELS, string][])
+  .map(([value, label]) => ({ value, label }))
 
 export default function UsuarioFormPage() {
   const { id }     = useParams<{ id: string }>()

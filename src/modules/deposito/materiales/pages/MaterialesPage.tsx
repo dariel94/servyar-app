@@ -1,154 +1,181 @@
-import { Link }         from 'react-router-dom'
-import { ArrowLeft, Plus, Package, AlertTriangle } from 'lucide-react'
-import { useMateriales } from '../hooks/useMateriales'
-import { getFotoUrl }    from '../api'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { AlertTriangle, ArrowLeft, Boxes, Package, PackageCheck, Plus, SearchX } from 'lucide-react'
+import PageHeader from '../../../../components/ui/PageHeader'
+import MetricCard from '../../../../components/ui/MetricCard'
+import ContentPanel from '../../../../components/ui/ContentPanel'
+import Toolbar from '../../../../components/ui/Toolbar'
+import DataTable, { type ColDef } from '../../../../components/ui/DataTable'
+import EmptyState from '../../../../components/ui/EmptyState'
+import StatusPill from '../../../../components/ui/StatusPill'
+import { useMaterialesByServicio } from '../hooks/useMateriales'
+import { getFotoUrl } from '../api'
+import type { Material } from '../types'
+
+type FiltroStock = 'todos' | 'disponible' | 'bajo' | 'sin_stock'
+
+function estadoStock(material: Material): FiltroStock {
+  if (material.stock_actual <= 0) return 'sin_stock'
+  if (material.stock_minimo > 0 && material.stock_actual <= material.stock_minimo) return 'bajo'
+  return 'disponible'
+}
+
+const COLS: ColDef<Material>[] = [
+  {
+    key: 'nombre',
+    header: 'Material',
+    sortable: true,
+    render: material => {
+      const foto = getFotoUrl(material)
+      return (
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-accent-bg text-brand ring-1 ring-accent-bd">
+            {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : <Package size={14} />}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-medium text-fg">{material.nombre}</p>
+            <p className="truncate text-[11px] text-fg-muted">{material.descripcion || 'Sin descripción'}</p>
+          </div>
+        </div>
+      )
+    },
+  },
+  { key: 'unidad', header: 'Unidad', width: 110, render: material => material.unidad || '—' },
+  {
+    key: 'stock_actual',
+    header: 'Stock actual',
+    width: 140,
+    sortable: true,
+    render: material => (
+      <span className="whitespace-nowrap font-tabular font-medium text-fg">
+        {material.stock_actual} {material.unidad}
+      </span>
+    ),
+  },
+  {
+    key: 'stock_minimo',
+    header: 'Stock mínimo',
+    width: 140,
+    sortable: true,
+    render: material => material.stock_minimo > 0
+      ? <span className="whitespace-nowrap font-tabular text-fg-muted">{material.stock_minimo} {material.unidad}</span>
+      : <span className="text-fg-subtle">—</span>,
+  },
+  {
+    key: 'estado',
+    header: 'Estado',
+    width: 130,
+    render: material => {
+      const estado = estadoStock(material)
+      return (
+        <StatusPill variant={estado === 'disponible' ? 'ok' : estado === 'bajo' ? 'warn' : 'crit'}>
+          {estado === 'disponible' ? 'Disponible' : estado === 'bajo' ? 'Stock bajo' : 'Sin stock'}
+        </StatusPill>
+      )
+    },
+  },
+]
 
 export default function MaterialesPage() {
-  const { data: materiales = [], isLoading } = useMateriales()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const servicioId = params.get('servicio') ?? ''
+  const query = servicioId ? `?servicio=${servicioId}` : ''
+  const { data: materiales = [], isLoading } = useMaterialesByServicio(servicioId)
+  const [search, setSearch] = useState('')
+  const [filtro, setFiltro] = useState<FiltroStock>('todos')
+  const [sortKey, setSortKey] = useState('nombre')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
 
-  const stockBajo = materiales.filter(m =>
-    m.stock_minimo > 0 && m.stock_actual <= m.stock_minimo,
-  ).length
+  const counts = useMemo(() => ({
+    disponible: materiales.filter(material => estadoStock(material) === 'disponible').length,
+    bajo: materiales.filter(material => estadoStock(material) === 'bajo').length,
+    sin_stock: materiales.filter(material => estadoStock(material) === 'sin_stock').length,
+  }), [materiales])
+
+  const filtered = materiales
+    .filter(material => filtro === 'todos' || estadoStock(material) === filtro)
+    .filter(material => !search || `${material.nombre} ${material.descripcion} ${material.unidad}`.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => {
+      const av = String(a[sortKey as keyof Material] ?? '')
+      const bv = String(b[sortKey as keyof Material] ?? '')
+      return sortDir === 'asc' ? av.localeCompare(bv, 'es-AR', { numeric: true }) : bv.localeCompare(av, 'es-AR', { numeric: true })
+    })
+
+  function handleSort(key: string) {
+    if (key === sortKey) setSortDir(value => value === 'asc' ? 'desc' : 'asc')
+    else { setSortKey(key); setSortDir('asc') }
+  }
 
   return (
-    <div>
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/deposito" className="text-teal-600 p-1 -ml-1">
-          <ArrowLeft size={20} />
-        </Link>
-        <span className="flex-1 font-semibold text-slate-800">Materiales</span>
-        <Link to="/deposito/materiales/nuevo" className="text-teal-600 p-1 -mr-1">
-          <Plus size={22} />
-        </Link>
-      </div>
-
-      {/* Alerta stock bajo */}
-      {stockBajo > 0 && (
-        <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center gap-2">
-          <AlertTriangle size={14} className="text-amber-500 shrink-0" />
-          <p className="text-xs font-semibold text-amber-700">
-            {stockBajo} material{stockBajo !== 1 ? 'es' : ''} con stock bajo
-          </p>
-        </div>
-      )}
-
-      {isLoading && <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>}
-
-      {!isLoading && materiales.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-20 text-slate-300">
-          <Package size={44} strokeWidth={1} />
-          <p className="text-sm text-slate-400">Sin materiales registrados</p>
-          <Link to="/deposito/materiales/nuevo" className="text-teal-600 text-sm font-medium">
-            Agregar el primero
-          </Link>
-        </div>
-      )}
-
-      {/* Mobile cards */}
-      <div className="lg:hidden divide-y divide-stone-100">
-        {materiales.map(m => {
-          const fotoUrl   = getFotoUrl(m)
-          const stockBajo = m.stock_minimo > 0 && m.stock_actual <= m.stock_minimo
-          const sinStock  = m.stock_actual === 0
-
-          return (
-            <Link key={m.id} to={`/deposito/materiales/${m.id}/editar`}
-              className="flex items-center gap-3.5 bg-white px-4 py-3.5 active:bg-stone-50 transition-colors">
-              <div className="w-12 h-12 rounded-xl bg-stone-100 overflow-hidden shrink-0 flex items-center justify-center">
-                {fotoUrl
-                  ? <img src={fotoUrl} alt={m.nombre} className="w-full h-full object-cover" />
-                  : <Package size={20} className="text-slate-400" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-slate-800 text-sm truncate">{m.nombre}</p>
-                  {stockBajo && <AlertTriangle size={12} className="text-amber-500 shrink-0" />}
-                </div>
-                {m.descripcion && (
-                  <p className="text-xs text-slate-400 truncate mt-0.5">{m.descripcion}</p>
-                )}
-                <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                  {m.stock_minimo > 0 ? (
-                    <span className={`text-xs font-medium ${
-                      sinStock  ? 'text-red-600' :
-                      stockBajo ? 'text-amber-600' : 'text-emerald-600'
-                    }`}>
-                      Stock: {m.stock_actual} {m.unidad}
-                      {m.stock_minimo > 0 ? ` (mín. ${m.stock_minimo})` : ''}
-                    </span>
-                  ) : m.stock_actual > 0 ? (
-                    <span className="text-xs text-slate-500">
-                      Stock: {m.stock_actual} {m.unidad}
-                    </span>
-                  ) : null}
-                  <span className="text-xs text-teal-600 font-medium">
-                    Pedido habitual: {m.pedido_habitual ?? 0} {m.unidad}
-                  </span>
-                </div>
-              </div>
+    <div className="flex h-full flex-col bg-canvas">
+      <PageHeader
+        Icon={Package}
+        title="Materiales"
+        count={materiales.length}
+        subtitle="Consumibles y existencias del servicio"
+        actions={
+          <div className="flex items-center gap-2">
+            <Link to="/deposito" className="rounded-lg p-2 text-fg-muted hover:bg-surface-hover" aria-label="Volver">
+              <ArrowLeft size={16} />
             </Link>
-          )
-        })}
-      </div>
+            {servicioId && (
+              <Link to={`/deposito/materiales/nuevo${query}`} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-[13px] font-medium text-white">
+                <Plus size={14} /> Nuevo
+              </Link>
+            )}
+          </div>
+        }
+      />
 
-      {/* Desktop table */}
-      {materiales.length > 0 && (
-        <div className="hidden lg:block">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-stone-100 bg-stone-50">
-                <th className="text-left text-xs font-medium text-slate-500 px-8 py-3">Material</th>
-                <th className="text-left text-xs font-medium text-slate-500 px-4 py-3">Descripción</th>
-                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Stock</th>
-                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3">Mínimo</th>
-                <th className="text-right text-xs font-medium text-slate-500 px-4 py-3 pr-8">Pedido habitual</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {materiales.map(m => {
-                const fotoUrl   = getFotoUrl(m)
-                const stockBajo = m.stock_minimo > 0 && m.stock_actual <= m.stock_minimo
-                const sinStock  = m.stock_actual === 0
-                return (
-                  <tr key={m.id} className="bg-white hover:bg-stone-50 transition-colors cursor-pointer"
-                    onClick={() => window.location.href = `/deposito/materiales/${m.id}/editar`}>
-                    <td className="px-8 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-stone-100 overflow-hidden shrink-0 flex items-center justify-center">
-                          {fotoUrl
-                            ? <img src={fotoUrl} alt={m.nombre} className="w-full h-full object-cover" />
-                            : <Package size={14} className="text-slate-400" />}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold text-slate-800">{m.nombre}</p>
-                          {stockBajo && <AlertTriangle size={12} className="text-amber-500" />}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-400 max-w-[240px] truncate">
-                      {m.descripcion || <span className="text-slate-300">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 text-sm text-right font-medium">
-                      <span className={
-                        sinStock  ? 'text-red-600' :
-                        stockBajo ? 'text-amber-600' : 'text-emerald-600'
-                      }>
-                        {m.stock_actual} {m.unidad}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-sm text-slate-500 text-right">
-                      {m.stock_minimo > 0 ? `${m.stock_minimo} ${m.unidad}` : <span className="text-slate-300">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 pr-8 text-sm text-teal-700 font-medium text-right">
-                      {m.pedido_habitual ?? 0} {m.unidad}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6 lg:min-h-0 lg:overflow-hidden lg:px-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MetricCard Icon={Boxes} label="Total" value={materiales.length} />
+          <MetricCard Icon={PackageCheck} label="Disponibles" value={counts.disponible} tone="ok" />
+          <MetricCard Icon={AlertTriangle} label="Stock bajo" value={counts.bajo} tone="warn" />
+          <MetricCard Icon={SearchX} label="Sin stock" value={counts.sin_stock} tone="off" />
         </div>
-      )}
+
+        {!servicioId ? (
+          <EmptyState Icon={Package} title="Seleccioná un servicio desde Depósito" />
+        ) : (
+          <ContentPanel className="flex min-h-0 flex-1 flex-col">
+            <Toolbar
+              search={search}
+              onSearch={setSearch}
+              searchPlaceholder="Buscar material, descripción o unidad…"
+              segments={[
+                { value: 'todos', label: `Todos (${materiales.length})` },
+                { value: 'disponible', label: `Disponibles (${counts.disponible})` },
+                { value: 'bajo', label: `Stock bajo (${counts.bajo})` },
+                { value: 'sin_stock', label: `Sin stock (${counts.sin_stock})` },
+              ]}
+              activeSegment={filtro}
+              onSegment={value => setFiltro(value as FiltroStock)}
+            />
+            <div className="space-y-3 p-3 lg:hidden">
+              {!isLoading && filtered.length === 0 && <EmptyState Icon={Package} title="No hay materiales para los filtros seleccionados" />}
+              {filtered.map(material => (
+                <Link key={material.id} to={`/deposito/materiales/${material.id}/editar${query}`} className="flex items-center gap-3 rounded-xl border border-ui-border bg-surface p-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-bg text-brand"><Package size={17} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold text-fg">{material.nombre}</span>
+                    <span className="block text-[11px] text-fg-muted">Stock: {material.stock_actual} {material.unidad}</span>
+                  </span>
+                  <StatusPill variant={estadoStock(material) === 'disponible' ? 'ok' : estadoStock(material) === 'bajo' ? 'warn' : 'crit'}>
+                    {estadoStock(material) === 'disponible' ? 'Disponible' : estadoStock(material) === 'bajo' ? 'Bajo' : 'Sin stock'}
+                  </StatusPill>
+                </Link>
+              ))}
+            </div>
+            <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+              <DataTable cols={COLS} rows={filtered} loading={isLoading} sortKey={sortKey} sortDir={sortDir} onSort={handleSort}
+                onRowClick={material => navigate(`/deposito/materiales/${material.id}/editar${query}`)}
+                emptyMessage="No hay materiales para los filtros seleccionados" className="flex-1" />
+            </div>
+          </ContentPanel>
+        )}
+      </div>
     </div>
   )
 }

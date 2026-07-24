@@ -47,6 +47,10 @@ export default function ServicioFormPage() {
     e.puesto === 'Supervisor/a' && e.estado === 'activo'
   )
 
+  // Sin un "puesto" dedicado para Encargado (rol PROVISORIO, ver permissions.ts) —
+  // se ofrece cualquier empleado activo, igual que en "empleados prohibidos".
+  const empleadosActivos = empleadosOrdenados.filter(e => e.estado === 'activo')
+
   const prohibidosActuales: EmpleadoProhibido[] = isEdit && servicio
     ? (prohibidos.length === 0 && (servicio.empleados_prohibidos?.length ?? 0) > 0
         ? servicio.empleados_prohibidos
@@ -86,6 +90,8 @@ export default function ServicioFormPage() {
     const cliId = clienteId || (servicio?.cliente ?? '')
     const supId = fd.get('supervisor') as string
     const sup   = empleados.find(e => e.id === supId)
+    const encId = fd.get('encargado') as string
+    const enc   = empleados.find(e => e.id === encId)
 
     const body = {
       nombre:               fd.get('nombre') as string,
@@ -105,6 +111,8 @@ export default function ServicioFormPage() {
       presente_fin_anio:    fd.get('presente_fin_anio') === 'on',
       supervisor:           supId || undefined,
       supervisor_nombre:    sup ? `${sup.apellido}, ${sup.nombre}` : '',
+      encargado:            encId || undefined,
+      encargado_nombre:     enc ? `${enc.apellido}, ${enc.nombre}` : '',
       intendente:           fd.get('intendente') as string,
       intendente_telefono:  fd.get('intendente_telefono') as string,
       intendente_email:     fd.get('intendente_email') as string,
@@ -122,8 +130,8 @@ export default function ServicioFormPage() {
   if (isEdit && isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
 
   return (
-    <div>
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+    <div className="min-h-full bg-canvas pb-6">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
         <Link to={isEdit ? `/servicios/${id}` : '/servicios'} className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </Link>
@@ -132,7 +140,7 @@ export default function ServicioFormPage() {
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
+      <form onSubmit={handleSubmit} className="max-w-4xl space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {/* Identificación */}
         <Section title="Identificación">
@@ -260,13 +268,23 @@ export default function ServicioFormPage() {
               ))}
             </select>
           </Field>
+          <Field label="Encargado">
+            <select name="encargado" defaultValue={servicio?.encargado ?? ''} className={inputClass}>
+              <option value="">Sin encargado asignado</option>
+              {empleadosActivos.map(e => (
+                <option key={e.id} value={e.id}>
+                  {e.apellido}, {e.nombre}{e.legajo_num ? ` (L-${e.legajo_num})` : ''}
+                </option>
+              ))}
+            </select>
+          </Field>
         </Section>
 
         {/* Contacto del sitio */}
         <Section title="Contacto del sitio">
-          <Field label="Intendente / encargado">
+          <Field label="Intendente del edificio">
             <input name="intendente" defaultValue={servicio?.intendente}
-              placeholder="Nombre del encargado del edificio" className={inputClass} />
+              placeholder="Nombre del contacto del cliente en el sitio" className={inputClass} />
           </Field>
           <Field label="Teléfono">
             <input name="intendente_telefono" type="tel" defaultValue={servicio?.intendente_telefono}
@@ -384,8 +402,8 @@ export default function ServicioFormPage() {
   )
 }
 
-const inputClass   = 'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white'
-const inputSmClass = 'w-full border border-stone-200 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 bg-white'
+const inputClass   = 'w-full rounded-xl border border-ui-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand'
+const inputSmClass = 'w-full rounded-lg border border-ui-border bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-faint focus:outline-none focus:ring-1 focus:ring-brand'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

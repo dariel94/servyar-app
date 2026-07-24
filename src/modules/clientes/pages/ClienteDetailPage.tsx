@@ -6,7 +6,7 @@ import LocalizacionesList from '../components/LocalizacionesList'
 import MiniMap from '../../../components/MiniMap'
 import ServicioCard from '../../servicios/components/ServicioCard'
 import { useServiciosByCliente } from '../../servicios/hooks/useServicios'
-import { useAllAsignacionesActivas } from '../../asignaciones/hooks/useAsignaciones'
+import { useAllTurnosActivos } from '../../turnos/hooks/useTurnos'
 import { useEmpleados } from '../../personal/hooks/useEmpleados'
 import type { Contacto } from '../types'
 
@@ -18,12 +18,12 @@ export default function ClienteDetailPage() {
 
   const { data: cliente, isLoading }      = useCliente(id!)
   const { data: servicios = [] }          = useServiciosByCliente(id!)
-  const { data: asignacionesActivas = [] } = useAllAsignacionesActivas()
+  const { data: turnosActivos = [] }      = useAllTurnosActivos()
   const { data: empleados = [] }          = useEmpleados()
 
   const operariosPorServicio = useMemo(() => {
     const map: Record<string, string[]> = {}
-    for (const asig of asignacionesActivas) {
+    for (const asig of turnosActivos) {
       const emp = empleados.find(e => e.id === asig.empleado)
       if (!emp) continue
       const nombre = `${emp.apellido} ${emp.nombre[0]}.`
@@ -31,41 +31,41 @@ export default function ClienteDetailPage() {
       map[asig.servicio].push(nombre)
     }
     return map
-  }, [asignacionesActivas, empleados])
+  }, [turnosActivos, empleados])
 
   if (isLoading) return <p className="text-center text-slate-400 py-16 text-sm">Cargando…</p>
   if (!cliente)  return <p className="text-center text-red-500 py-16 text-sm">Cliente no encontrado</p>
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas pb-6">
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
-        <Link to="/clientes" className="text-teal-600 p-1 -ml-1">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
+        <Link to="/clientes" className="-ml-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
           <ArrowLeft size={20} />
         </Link>
-        <span className="flex-1 font-semibold text-slate-800 truncate">
+        <span className="flex-1 truncate font-semibold text-fg">
           {cliente.nombre_fantasia || cliente.razon_social}
         </span>
-        <Link to={`/clientes/${id}/editar`} className="text-teal-600 p-1 -mr-1">
+        <Link to={`/clientes/${id}/editar`} className="-mr-1 rounded-lg p-1 text-brand hover:bg-surface-hover">
           <Pencil size={18} />
         </Link>
       </div>
 
       {/* Header */}
-      <div className="bg-white px-4 lg:px-8 py-5 flex items-center gap-4 border-b border-stone-100">
-        <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+      <div className="mx-4 mt-4 flex items-center gap-4 rounded-2xl border border-ui-border bg-surface p-5 shadow-sm lg:mx-8">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent-bg text-brand">
           <Building2 size={24} strokeWidth={1.5} />
         </div>
         <div>
-          <h1 className="text-base font-bold text-slate-800 leading-tight">{cliente.razon_social}</h1>
+          <h1 className="text-base font-bold leading-tight text-fg">{cliente.razon_social}</h1>
           {cliente.nombre_fantasia && cliente.nombre_fantasia !== cliente.razon_social && (
-            <p className="text-sm text-slate-500 mt-0.5">{cliente.nombre_fantasia}</p>
+            <p className="mt-0.5 text-sm text-fg-body">{cliente.nombre_fantasia}</p>
           )}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex bg-white border-b border-stone-200">
+      <div className="mx-4 mt-4 flex rounded-xl border border-ui-border bg-surface p-1 lg:mx-8">
         {([
           ['info',          'Información'],
           ['localizaciones','Localizaciones'],
@@ -74,8 +74,8 @@ export default function ClienteDetailPage() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 py-3 text-xs font-medium transition-colors ${
-              tab === t ? 'text-teal-600 border-b-2 border-teal-600' : 'text-slate-500'
+            className={`flex-1 rounded-lg py-2.5 text-xs font-medium transition-colors ${
+              tab === t ? 'bg-accent-bg text-brand' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
             }`}
           >
             {label}
@@ -84,7 +84,7 @@ export default function ClienteDetailPage() {
       </div>
 
       {/* Contenido */}
-      <div className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-4xl">
+      <div className="space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {/* ── Información ── */}
         {tab === 'info' && (

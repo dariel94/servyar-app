@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   Bell, ShieldX, ShieldAlert, Clock,
   ShoppingBag, CalendarX, Package, CheckCircle2, UserX, Mail, X,
+  MapPin, AlarmClockOff, Shirt, Snowflake,
   type LucideIcon,
 } from 'lucide-react'
 import { useAlertas }           from '../hooks/useAlertas'
@@ -15,8 +16,13 @@ const tipoIcon: Record<TipoAlerta, LucideIcon> = {
   periodo_prueba:          Clock,
   pedido_pendiente:        ShoppingBag,
   licencia_pendiente:      CalendarX,
+  hhee_pendiente:          Clock,
   stock_bajo:              Package,
   ausentismo:              UserX,
+  geo_incorrecta:          MapPin,
+  horario_incumplido:      AlarmClockOff,
+  uniforme_renovacion:     Shirt,
+  uniforme_estacional:     Snowflake,
 }
 
 const sevStyle: Record<SeveridadAlerta, {

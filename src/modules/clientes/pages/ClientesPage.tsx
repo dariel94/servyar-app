@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Building2, Plus, Users } from 'lucide-react'
+import { Building2, MapPin, Phone, Plus, Users } from 'lucide-react'
 import { useClientes } from '../hooks/useClientes'
 import ClienteCard from '../components/ClienteCard'
 import type { Cliente } from '../types'
 import PageHeader from '../../../components/ui/PageHeader'
 import Toolbar from '../../../components/ui/Toolbar'
 import DataTable, { type ColDef } from '../../../components/ui/DataTable'
+import ContentPanel from '../../../components/ui/ContentPanel'
+import FilterSelect from '../../../components/ui/FilterSelect'
+import MetricCard from '../../../components/ui/MetricCard'
+
+type FiltroContacto = 'todos' | 'con_contactos' | 'sin_contactos'
 
 const COLS: ColDef<Cliente>[] = [
   {
@@ -59,12 +64,19 @@ const COLS: ColDef<Cliente>[] = [
 export default function ClientesPage() {
   const navigate = useNavigate()
   const [search, setSearch]   = useState('')
+  const [contactos, setContactos] = useState<FiltroContacto>('todos')
+  const [localidad, setLocalidad] = useState('todas')
   const [sortKey, setSortKey] = useState('razon_social')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
 
   const { data: clientes, isLoading } = useClientes(search)
 
-  const sorted = (clientes ?? []).sort((a, b) => {
+  const localidades = [...new Set((clientes ?? []).map(c => c.localidad).filter(Boolean))].sort()
+  const filtered = (clientes ?? [])
+    .filter(c => contactos === 'todos'
+      || (contactos === 'con_contactos' ? c.contactos?.length > 0 : !c.contactos?.length))
+    .filter(c => localidad === 'todas' || c.localidad === localidad)
+  const sorted = [...filtered].sort((a, b) => {
     const av = (a[sortKey as keyof Cliente] as string) ?? ''
     const bv = (b[sortKey as keyof Cliente] as string) ?? ''
     return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
@@ -75,12 +87,27 @@ export default function ClientesPage() {
     else { setSortKey(key); setSortDir('asc') }
   }
 
+  function countFor(key: FiltroContacto) {
+    const base = (clientes ?? []).filter(c => localidad === 'todas' || c.localidad === localidad)
+    if (key === 'todos') return base.length
+    return base.filter(c => key === 'con_contactos' ? c.contactos?.length > 0 : !c.contactos?.length).length
+  }
+
+  const segments = [
+    { value: 'todos' as const, label: `Todos (${countFor('todos')})` },
+    { value: 'con_contactos' as const, label: `Con contactos (${countFor('con_contactos')})` },
+    { value: 'sin_contactos' as const, label: `Sin contactos (${countFor('sin_contactos')})` },
+  ]
+  const clientesConContactos = (clientes ?? []).filter(c => c.contactos?.length > 0).length
+  const totalContactos = (clientes ?? []).reduce((total, c) => total + (c.contactos?.length ?? 0), 0)
+
   return (
     <div className="flex flex-col h-full bg-canvas">
       <PageHeader
         Icon={Building2}
         title="Clientes"
         count={clientes?.length}
+        subtitle="Empresas, contactos y localizaciones"
         actions={
           <Link
             to="/clientes/nuevo"
@@ -92,10 +119,31 @@ export default function ClientesPage() {
         }
       />
 
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-5 lg:min-h-0 lg:overflow-hidden lg:px-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <MetricCard Icon={Building2} label="Total" value={clientes?.length ?? 0} />
+        <MetricCard Icon={Users} label="Con contactos" value={clientesConContactos} tone="ok" />
+        <MetricCard Icon={MapPin} label="Localidades" value={localidades.length} />
+        <MetricCard Icon={Phone} label="Contactos cargados" value={totalContactos} />
+      </div>
+      <ContentPanel className="flex min-h-0 flex-1 flex-col">
       <Toolbar
         search={search}
         onSearch={setSearch}
         searchPlaceholder="Buscar por razón social…"
+        segments={segments}
+        activeSegment={contactos}
+        onSegment={setContactos}
+        actions={
+          <FilterSelect
+            label="Localidad"
+            value={localidad}
+            defaultValue="todas"
+            defaultLabel="Todas"
+            options={localidades.map(item => ({ value: item, label: item }))}
+            onChange={setLocalidad}
+          />
+        }
       />
 
       {/* ── Vista mobile: cards ─────────────────────────────────── */}
@@ -107,7 +155,9 @@ export default function ClientesPage() {
           <div className="flex flex-col items-center gap-3 py-20 text-fg-subtle">
             <Building2 size={44} strokeWidth={1} />
             <p className="text-[13px] text-fg-muted">
-              {search ? 'Sin resultados para esa búsqueda' : 'No hay clientes registrados'}
+              {search || contactos !== 'todos' || localidad !== 'todas'
+                ? 'Sin resultados para los filtros seleccionados'
+                : 'No hay clientes registrados'}
             </p>
           </div>
         )}
@@ -124,9 +174,15 @@ export default function ClientesPage() {
           onSort={handleSort}
           onRowClick={c => navigate(`/clientes/${c.id}`)}
           loading={isLoading}
-          emptyMessage={search ? 'Sin resultados para esa búsqueda' : 'No hay clientes registrados'}
+          emptyMessage={
+            search || contactos !== 'todos' || localidad !== 'todas'
+              ? 'Sin resultados para los filtros seleccionados'
+              : 'No hay clientes registrados'
+          }
           className="flex-1"
         />
+      </div>
+      </ContentPanel>
       </div>
     </div>
   )

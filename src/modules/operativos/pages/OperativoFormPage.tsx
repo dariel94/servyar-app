@@ -14,7 +14,7 @@ function FormField({ label, children }: { label: string; children: React.ReactNo
   )
 }
 
-const inputCls = 'w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 bg-white'
+const inputCls = 'w-full rounded-xl border border-ui-border bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand'
 
 export default function OperativoFormPage() {
   const { id } = useParams<{ id: string }>()
@@ -58,9 +58,9 @@ export default function OperativoFormPage() {
   }
 
   return (
-    <div>
+    <div className="min-h-full bg-canvas pb-6">
       {/* Barra superior */}
-      <div className="flex items-center gap-3 px-4 lg:px-8 py-3 bg-white border-b border-stone-100 sticky top-0 z-10">
+      <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-surface px-4 py-3 lg:px-8">
         <button onClick={() => navigate(-1)} className="text-teal-600 p-1 -ml-1">
           <ArrowLeft size={20} />
         </button>
@@ -69,7 +69,7 @@ export default function OperativoFormPage() {
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="px-4 lg:px-8 py-4 lg:py-6 space-y-4 max-w-3xl">
+      <form onSubmit={handleSubmit} className="max-w-4xl space-y-5 px-4 py-5 lg:px-8 lg:py-6">
 
         {/* Cliente */}
         <FormField label="Cliente *">

@@ -42,7 +42,8 @@ interface Props { servicioId: string }
 type FormMode = { mode: 'create' } | { mode: 'edit'; item: CostoItem }
 
 export default function CostosTab({ servicioId }: Props) {
-  const { canManage } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('costos', 'editar')
   const [periodo, setPeriodo] = useState(currentPeriodo)
   const [formMode, setFormMode]   = useState<FormMode | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
@@ -89,10 +90,15 @@ export default function CostosTab({ servicioId }: Props) {
   if (isLoading) return <p className="text-center text-slate-400 py-12 text-sm">Cargando…</p>
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">Finanzas</p>
+        <h2 className="mt-1 text-lg font-semibold text-slate-800">Costos del servicio</h2>
+        <p className="mt-1 text-xs text-slate-400">Detalle y distribución de gastos del período seleccionado.</p>
+      </div>
 
       {/* Selector de período */}
-      <div className="bg-white rounded-xl border border-stone-100 flex items-center gap-0 overflow-hidden">
+      <div className="flex items-center gap-0 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
         <button
           onClick={() => setPeriodo(prevPeriodo(periodo))}
           className="p-3 text-slate-400 hover:text-slate-700 hover:bg-stone-50 transition-colors"
@@ -112,7 +118,7 @@ export default function CostosTab({ servicioId }: Props) {
 
       {/* Resumen total */}
       {totalGeneral > 0 && (
-        <div className="bg-slate-900 rounded-xl px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center justify-between rounded-2xl bg-slate-900 px-5 py-4 shadow-sm">
           <div>
             <p className="text-xs text-slate-400 font-medium">Total del período</p>
             <p className="text-xl font-bold text-white mt-0.5">{formatPeso(totalGeneral)}</p>
@@ -123,12 +129,12 @@ export default function CostosTab({ servicioId }: Props) {
 
       {/* Desglose por tipo */}
       {totalPorTipo.length > 0 && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {totalPorTipo.map(({ tipo, total }) => {
             const cfg = TIPO_COSTO_CONFIG[tipo]
             const pct = totalGeneral > 0 ? Math.round((total / totalGeneral) * 100) : 0
             return (
-              <div key={tipo} className={`rounded-xl border px-3 py-2.5 ${cfg.bg} ${cfg.border}`}>
+              <div key={tipo} className={`rounded-2xl border px-4 py-3.5 ${cfg.bg} ${cfg.border}`}>
                 <p className={`text-xs font-semibold truncate ${cfg.color}`}>{cfg.label}</p>
                 <p className={`text-base font-bold mt-0.5 ${cfg.color}`}>{formatPeso(total)}</p>
                 <p className={`text-xs opacity-60 ${cfg.color}`}>{pct}% del total</p>
@@ -139,13 +145,13 @@ export default function CostosTab({ servicioId }: Props) {
       )}
 
       {/* Encabezado lista */}
-      <div className="flex items-center justify-between pt-1">
+      <div className="flex items-center justify-between rounded-xl border border-stone-100 bg-white px-4 py-3">
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
           {items.length} ítem{items.length !== 1 ? 's' : ''}
         </p>
         {canManage && !formMode && (
           <button onClick={() => setFormMode({ mode: 'create' })}
-            className="flex items-center gap-1.5 text-teal-600 text-sm font-medium">
+            className="flex min-h-9 items-center gap-2 rounded-xl bg-teal-600 px-3 text-sm font-semibold text-white shadow-sm">
             <Plus size={16} /> Agregar ítem
           </button>
         )}
@@ -159,7 +165,7 @@ export default function CostosTab({ servicioId }: Props) {
 
       {/* Formulario */}
       {formMode && canManage && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+        <form onSubmit={handleSubmit} className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
           <p className="px-4 py-2.5 text-xs font-semibold text-slate-400 uppercase tracking-wide bg-stone-50 border-b border-stone-100">
             {formMode.mode === 'edit' ? 'Editar ítem' : 'Nuevo ítem de costo'}
           </p>
@@ -209,8 +215,8 @@ export default function CostosTab({ servicioId }: Props) {
 
       {/* Estado vacío */}
       {items.length === 0 && !formMode && (
-        <div className="flex flex-col items-center gap-3 py-10 text-slate-300">
-          <DollarSign size={40} strokeWidth={1} />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-200 bg-white py-16 text-slate-300">
+          <span className="rounded-full bg-stone-50 p-4"><DollarSign size={36} strokeWidth={1.3} /></span>
           <p className="text-sm text-slate-400 text-center">Sin costos registrados para este período</p>
           {canManage && (
             <button onClick={() => setFormMode({ mode: 'create' })} className="text-sm text-teal-600 font-medium">
@@ -225,7 +231,7 @@ export default function CostosTab({ servicioId }: Props) {
         const cfg   = TIPO_COSTO_CONFIG[tipo]
         const subtotal = grupo.reduce((s, i) => s + i.monto, 0)
         return (
-          <div key={tipo} className="bg-white rounded-xl border border-stone-100 overflow-hidden">
+          <div key={tipo} className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
             {/* Encabezado grupo */}
             <div className={`flex items-center justify-between px-4 py-2 ${cfg.bg} border-b ${cfg.border}`}>
               <p className={`text-xs font-semibold uppercase tracking-wide ${cfg.color}`}>{cfg.label}</p>
@@ -237,7 +243,7 @@ export default function CostosTab({ servicioId }: Props) {
               const isConf = confirmId === item.id
               return (
                 <div key={item.id}>
-                  <div className="flex items-center gap-3 px-4 py-3 border-b border-stone-100 last:border-b-0">
+                  <div className="flex items-center gap-3 border-b border-stone-100 px-4 py-3.5 transition-colors last:border-b-0 hover:bg-stone-50">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-slate-800 truncate">{item.concepto}</p>
                       {item.observaciones && (

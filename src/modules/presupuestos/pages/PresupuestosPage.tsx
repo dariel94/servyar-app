@@ -9,6 +9,7 @@ import PageHeader from '../../../components/ui/PageHeader'
 import Toolbar from '../../../components/ui/Toolbar'
 import DataTable, { type ColDef } from '../../../components/ui/DataTable'
 import StatusPill, { type StatusVariant } from '../../../components/ui/StatusPill'
+import ContentPanel from '../../../components/ui/ContentPanel'
 
 type Filtro = EstadoPresupuesto | 'todos'
 
@@ -109,7 +110,8 @@ const FILTROS: { value: Filtro; label: string }[] = [
 
 export default function PresupuestosPage() {
   const navigate = useNavigate()
-  const { canManage } = useAuth()
+  const { can } = useAuth()
+  const canManage = can('presupuestos', 'crear')
   const { data: presupuestos = [], isLoading } = usePresupuestos()
 
   const [busqueda, setBusqueda]       = useState('')
@@ -161,6 +163,7 @@ export default function PresupuestosPage() {
         Icon={FileText}
         title="Presupuestos"
         count={presupuestos.length}
+        subtitle="Propuestas comerciales, estados y montos"
         actions={canManage ? (
           <Link
             to="/presupuestos/nuevo"
@@ -172,6 +175,8 @@ export default function PresupuestosPage() {
         ) : undefined}
       />
 
+      <div className="flex flex-1 flex-col overflow-y-auto px-4 pb-5 lg:min-h-0 lg:overflow-hidden lg:px-6">
+      <ContentPanel className="flex min-h-0 flex-1 flex-col">
       <Toolbar
         search={busqueda}
         onSearch={setBusqueda}
@@ -255,6 +260,8 @@ export default function PresupuestosPage() {
           emptyMessage={presupuestos.length === 0 ? 'Sin presupuestos registrados' : 'Sin resultados para los filtros aplicados'}
           className="flex-1"
         />
+      </div>
+      </ContentPanel>
       </div>
     </div>
   )
