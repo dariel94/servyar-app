@@ -29,6 +29,18 @@ commits de funcionalidad directamente sobre `staging` o `master`.
 Los seeds requieren credenciales locales y se niegan a ejecutar cuando
 `APP_ENV=production`.
 
+## Auditoría de dependencias
+
+CI ejecuta `npm run audit:production` y bloquea vulnerabilidades altas o
+críticas en dependencias de producción. La excepción
+`GHSA-qwww-vcr4-c8h2` está registrada por ID porque afecta exclusivamente el
+modo RSC/Server Actions de React Router, mientras ServYar se compila como SPA
+de Vite sin RSC ni SSR.
+
+La excepción no habilita avisos futuros del mismo paquete: un advisory nuevo
+vuelve a bloquear CI y debe analizarse por separado. Debe retirarse cuando
+React Router publique una versión corregida compatible.
+
 ## Configuración inicial de Fly
 
 La creación de aplicaciones, volúmenes y secretos se realiza una sola vez:

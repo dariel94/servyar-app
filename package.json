@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "ci": "npm run lint && npm test -- --run && npm run build",
+    "audit:production": "node scripts/audit-production.mjs",
     "env:check": "node scripts/check-env.mjs",
     "preview": "vite preview",
     "test": "vitest run",
@@ -28,7 +29,7 @@
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-leaflet": "^5.0.0",
-    "react-router-dom": "^7.15.1"
+    "react-router-dom": "7.18.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -51,7 +52,7 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12",
-    "vite-plugin-pwa": "^1.3.0",
+    "vite-plugin-pwa": "1.3.0",
     "vitest": "^4.1.7"
   }
 }

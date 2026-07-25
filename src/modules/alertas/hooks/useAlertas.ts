@@ -38,13 +38,20 @@ const TIPO_LICENCIA_LABEL: Record<string, string> = {
 
 const SEV_ORDER: Record<SeveridadAlerta, number> = { critica: 0, advertencia: 1, info: 2 }
 
+function fechaLocal(d: Date): string {
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 function ayer(): string {
   const d = new Date(); d.setDate(d.getDate() - 1)
-  return d.toISOString().slice(0, 10)
+  return fechaLocal(d)
 }
 
 function hoyStr(): string {
-  return new Date().toISOString().slice(0, 10)
+  return fechaLocal(new Date())
 }
 
 function horaStr(fechaHora: string): string {
