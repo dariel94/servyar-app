@@ -4,9 +4,9 @@ import type { Servicio } from '../types'
 import { formatDateShort } from '../../../utils/format'
 
 const estadoStyle: Record<string, string> = {
-  activo:     'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  suspendido: 'bg-amber-50 text-amber-700 border border-amber-200',
-  finalizado: 'bg-slate-100 text-slate-500 border border-slate-200',
+  activo:     'border border-ok-bd bg-ok-bg text-ok-fg',
+  suspendido: 'border border-warn-bd bg-warn-bg text-warn-fg',
+  finalizado: 'border border-off-bd bg-off-bg text-off-fg',
 }
 
 const estadoLabel: Record<string, string> = {
@@ -26,19 +26,19 @@ export default function ServicioCard({ servicio: s, operarios, asignados }: Prop
   return (
     <Link
       to={`/servicios/${s.id}`}
-      className="flex items-center gap-3.5 bg-white px-4 py-4 border-b border-stone-100 active:bg-stone-50 transition-colors"
+      className="flex items-center gap-3.5 border-b border-ui-divider bg-surface px-4 py-4 transition-colors last:border-b-0 hover:bg-surface-hover"
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-0.5">
-          <p className="font-semibold text-slate-800 truncate text-[15px]">{s.nombre}</p>
+          <p className="truncate text-[15px] font-semibold text-fg">{s.nombre}</p>
         </div>
 
         {s.nombre_cliente && (
-          <p className="text-xs text-slate-500 truncate">{s.nombre_cliente}</p>
+          <p className="truncate text-xs text-fg-muted">{s.nombre_cliente}</p>
         )}
 
         {s.nombre_localizacion && (
-          <p className="text-xs text-slate-400 truncate flex items-center gap-1 mt-0.5">
+          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-fg-subtle">
             <MapPin size={10} />
             {s.nombre_localizacion}
           </p>
@@ -46,7 +46,7 @@ export default function ServicioCard({ servicio: s, operarios, asignados }: Prop
 
         <div className="flex items-center gap-3 mt-1.5 flex-wrap">
           {s.tipo && (
-            <span className="flex items-center gap-1 text-xs text-slate-400">
+            <span className="flex items-center gap-1 text-xs text-fg-subtle">
               {s.tipo === 'recurrente'
                 ? <RefreshCw size={10} />
                 : <Clock size={10} />}
@@ -54,7 +54,7 @@ export default function ServicioCard({ servicio: s, operarios, asignados }: Prop
             </span>
           )}
           {(desde || hasta) && (
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-fg-subtle">
               {desde} {hasta ? `→ ${hasta}` : ''}
             </span>
           )}
@@ -70,7 +70,7 @@ export default function ServicioCard({ servicio: s, operarios, asignados }: Prop
         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${estadoStyle[s.estado] ?? estadoStyle.activo}`}>
           {estadoLabel[s.estado] ?? s.estado}
         </span>
-        <ChevronRight size={15} className="text-slate-300" />
+        <ChevronRight size={15} className="text-fg-subtle" />
       </div>
     </Link>
   )
@@ -97,9 +97,9 @@ function PersonalBadge({
   const isFull    = planCnt > 0 && asigCnt >= planCnt
   const isPartial = asigCnt > 0 && (!planCnt || asigCnt < planCnt)
 
-  const colorCls = isFull    ? 'text-emerald-600' :
-                   isPartial ? 'text-teal-600'     :
-                               'text-slate-400'     // 0 asignados
+  const colorCls = isFull    ? 'text-ok-fg' :
+                   isPartial ? 'text-brand'     :
+                               'text-fg-subtle'     // 0 asignados
 
   // Texto a mostrar para los asignados
   let asigLabel: string
@@ -115,11 +115,11 @@ function PersonalBadge({
     <span className={`flex items-center gap-1 text-xs font-medium ${colorCls}`}>
       {isFull
         ? <CheckCircle2 size={11} />
-        : <Users size={10} className={asigCnt === 0 ? 'text-slate-400' : ''} />
+        : <Users size={10} className={asigCnt === 0 ? 'text-fg-subtle' : ''} />
       }
       <span className={asigCnt === 0 ? 'font-normal' : ''}>{asigLabel}</span>
       {planCnt > 0 && (
-        <span className="text-slate-400 font-normal">
+        <span className="font-normal text-fg-subtle">
           {asigCnt > 0 ? `· ${planCnt} plan.` : `· ${planCnt} planeados`}
         </span>
       )}

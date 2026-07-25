@@ -1,9 +1,10 @@
 import { useState, useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Pencil, Building2, Plus } from 'lucide-react'
+import { ArrowLeft, Briefcase, Building2, Mail, MapPin, Pencil, Phone, Plus } from 'lucide-react'
 import { useCliente } from '../hooks/useClientes'
 import LocalizacionesList from '../components/LocalizacionesList'
 import MiniMap from '../../../components/MiniMap'
+import EmptyState from '../../../components/ui/EmptyState'
 import ServicioCard from '../../servicios/components/ServicioCard'
 import { useServiciosByCliente } from '../../servicios/hooks/useServicios'
 import { useAllTurnosActivos } from '../../turnos/hooks/useTurnos'
@@ -85,12 +86,17 @@ export default function ClienteDetailPage() {
 
       {/* Contenido */}
       <div className="space-y-5 px-4 py-5 lg:px-8 lg:py-6">
-
         {/* ── Información ── */}
         {tab === 'info' && (
           <div className="space-y-4">
+            <TabIntro
+              eyebrow="Cliente"
+              title="Información general"
+              description="Datos fiscales, comerciales, domicilio y contactos del cliente."
+            />
+
             {/* Identificación */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <InfoCard label="Razón social"       value={cliente.razon_social} />
               <InfoCard label="Nombre de fantasía" value={cliente.nombre_fantasia} />
               <InfoCard label="CUIT"               value={cliente.cuit} />
@@ -101,27 +107,32 @@ export default function ClienteDetailPage() {
 
             {/* Domicilio + mapa */}
             {(cliente.domicilio || cliente.localidad || cliente.lat) && (
-              <div className="bg-white rounded-xl border border-stone-100 overflow-hidden">
-                <div className="px-4 py-3">
-                  <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Domicilio</p>
-                  {cliente.domicilio && <p className="text-sm text-slate-800">{cliente.domicilio}</p>}
+              <section className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-sm">
+                <div className="border-b border-ui-divider bg-surface-2 px-4 py-2.5">
+                  <p className="flex items-center gap-2 text-xs font-semibold text-fg-muted">
+                    <MapPin size={14} className="text-brand" />
+                    Domicilio
+                  </p>
+                </div>
+                <div className="px-4 py-3.5">
+                  {cliente.domicilio && <p className="text-sm font-medium text-fg">{cliente.domicilio}</p>}
                   {cliente.localidad && (
-                    <p className="text-sm text-slate-600 mt-0.5">
+                    <p className="mt-0.5 text-sm text-fg-muted">
                       {cliente.localidad}{cliente.codigo_postal ? ` (${cliente.codigo_postal})` : ''}
                     </p>
                   )}
                 </div>
                 {cliente.lat && cliente.lng && (
-                  <div className="px-4 pb-3">
+                  <div className="px-4 pb-4">
                     <MiniMap lat={cliente.lat} lng={cliente.lng} />
                   </div>
                 )}
-              </div>
+              </section>
             )}
 
             {/* Contrato */}
             {(cliente.fecha_inicio || cliente.ultima_venta) && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <InfoCard label="Inicio contrato" value={cliente.fecha_inicio ? new Date(cliente.fecha_inicio).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'numeric' }) : '—'} />
                 <InfoCard label="Última venta"    value={cliente.ultima_venta  ? new Date(cliente.ultima_venta).toLocaleDateString('es-AR',  { day:'2-digit', month:'2-digit', year:'numeric' }) : '—'} />
               </div>
@@ -129,68 +140,75 @@ export default function ClienteDetailPage() {
 
             {/* Observaciones */}
             {cliente.observaciones && (
-              <div className="bg-white rounded-xl border border-stone-100 px-4 py-3">
-                <p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Observaciones</p>
-                <p className="text-sm text-slate-800 whitespace-pre-wrap">{cliente.observaciones}</p>
+              <div className="rounded-2xl border border-ui-border bg-surface px-4 py-3.5 shadow-sm">
+                <p className="mb-1 text-xs font-semibold text-fg-muted">Observaciones</p>
+                <p className="whitespace-pre-wrap text-sm text-fg-body">{cliente.observaciones}</p>
               </div>
             )}
 
             {/* Contactos */}
             {cliente.contactos?.length > 0 && (
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 px-0.5">
-                  Contactos
-                </p>
-                <div className="space-y-2">
+              <section className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-sm">
+                <div className="flex items-center justify-between border-b border-ui-divider bg-surface-2 px-4 py-2.5">
+                  <p className="text-xs font-semibold text-fg-muted">Contactos</p>
+                  <span className="rounded-full bg-accent-bg px-2 py-0.5 text-[11px] font-semibold text-brand">
+                    {cliente.contactos.length}
+                  </span>
+                </div>
+                <div className="grid gap-3 p-4 sm:grid-cols-2">
                   {cliente.contactos.map((c: Contacto, i: number) => (
                     <ContactoCard key={i} contacto={c} />
                   ))}
                 </div>
-              </div>
-            )}
-
-            {!cliente.observaciones && (!cliente.contactos || cliente.contactos.length === 0)
-              && !cliente.domicilio && !cliente.cuit && (
-              <p className="text-center text-slate-400 py-8 text-sm">
-                Sin información adicional.{' '}
-                <Link to={`/clientes/${id}/editar`} className="text-teal-600 font-medium">
-                  Editar cliente
-                </Link>
-              </p>
+              </section>
             )}
           </div>
         )}
 
         {/* ── Localizaciones ── */}
         {tab === 'localizaciones' && (
-          <LocalizacionesList clienteId={id!} />
+          <div className="space-y-4">
+            <TabIntro
+              eyebrow="Cobertura"
+              title="Localizaciones"
+              description="Sucursales, domicilios operativos y puntos de trabajo vinculados al cliente."
+            />
+            <LocalizacionesList clienteId={id!} />
+          </div>
         )}
 
         {/* ── Servicios ── */}
         {tab === 'servicios' && (
-          <div className="space-y-2 -mx-4">
+          <div className="space-y-4">
+            <TabIntro
+              eyebrow="Operación"
+              title="Servicios"
+              description="Servicios contratados, estado y dotación asignada para este cliente."
+            />
             {servicios.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 py-12 text-slate-300 mx-4">
-                <p className="text-sm text-slate-400 text-center">Sin servicios registrados</p>
-              </div>
+              <EmptyState
+                Icon={Briefcase}
+                title="Sin servicios registrados"
+                description="Agregá el primer servicio para comenzar a operar con este cliente."
+              />
             ) : (
-              servicios.map(s => (
-                <ServicioCard
-                  key={s.id}
-                  servicio={s}
-                  operarios={operariosPorServicio[s.id]}
-                />
-              ))
+              <div className="overflow-hidden rounded-2xl border border-ui-border bg-surface shadow-sm">
+                {servicios.map(s => (
+                  <ServicioCard
+                    key={s.id}
+                    servicio={s}
+                    operarios={operariosPorServicio[s.id]}
+                  />
+                ))}
+              </div>
             )}
-            <div className="mx-4 pt-2">
-              <Link
-                to={`/servicios/nuevo?cliente=${id}`}
-                className="w-full flex items-center justify-center gap-2 border-2 border-dashed border-stone-200 rounded-xl py-4 text-sm font-medium text-slate-500 hover:border-teal-300 hover:text-teal-600 transition-colors"
-              >
-                <Plus size={17} />
-                Agregar servicio
-              </Link>
-            </div>
+            <Link
+              to={`/servicios/nuevo?cliente=${id}`}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-ui-border-strong bg-surface py-4 text-sm font-semibold text-fg-muted transition-colors hover:border-accent-bd hover:bg-accent-bg hover:text-brand"
+            >
+              <Plus size={17} />
+              Agregar servicio
+            </Link>
           </div>
         )}
       </div>
@@ -200,24 +218,46 @@ export default function ClienteDetailPage() {
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-100 px-3 py-2.5">
-      <p className="text-xs text-slate-400 mb-0.5">{label}</p>
-      <p className="text-sm text-slate-800 font-semibold break-words">{value || '—'}</p>
+    <div className="rounded-2xl border border-ui-border bg-surface px-4 py-3 shadow-sm">
+      <p className="mb-0.5 text-xs font-medium text-fg-muted">{label}</p>
+      <p className="break-words text-sm font-semibold text-fg">{value || '—'}</p>
     </div>
   )
 }
 
 function ContactoCard({ contacto: c }: { contacto: Contacto }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-100 px-4 py-3">
-      <div className="flex items-center justify-between mb-1.5">
-        <p className="text-xs font-semibold text-teal-700 uppercase tracking-wide">{c.area || 'Sin área'}</p>
-        <p className="text-sm font-medium text-slate-800">{c.nombre}</p>
+    <div className="rounded-xl border border-ui-border bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm font-semibold text-fg">{c.nombre || 'Contacto sin nombre'}</p>
+        <span className="rounded-full bg-accent-bg px-2 py-0.5 text-[10px] font-semibold text-brand">
+          {c.area || 'Sin área'}
+        </span>
       </div>
-      <div className="flex gap-4 text-xs text-slate-500">
-        {c.telefono && <span>📞 {c.telefono}</span>}
-        {c.email    && <span>✉ {c.email}</span>}
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-fg-muted">
+        {c.telefono && (
+          <a href={`tel:${c.telefono}`} className="flex items-center gap-1.5 hover:text-brand">
+            <Phone size={12} />
+            {c.telefono}
+          </a>
+        )}
+        {c.email && (
+          <a href={`mailto:${c.email}`} className="flex min-w-0 items-center gap-1.5 hover:text-brand">
+            <Mail size={12} className="shrink-0" />
+            <span className="break-all">{c.email}</span>
+          </a>
+        )}
       </div>
+    </div>
+  )
+}
+
+function TabIntro({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+  return (
+    <div className="rounded-2xl border border-ui-border bg-surface p-4 shadow-sm sm:p-5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-brand">{eyebrow}</p>
+      <h2 className="mt-1 text-lg font-semibold text-fg">{title}</h2>
+      <p className="mt-1 text-xs text-fg-muted">{description}</p>
     </div>
   )
 }
